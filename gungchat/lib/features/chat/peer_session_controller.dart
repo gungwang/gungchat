@@ -32,6 +32,7 @@ typedef DispatchLocalSignal = Future<void> Function({
   required String targetAddress,
 });
 typedef IsBlockedFingerprint = bool Function(String fingerprint);
+typedef ResolveLanPeerAddress = Future<String?> Function(String fingerprint);
 
 enum PeerSessionRole {
   initiator,
@@ -240,6 +241,7 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
     required DispatchLocalSignal dispatchLocalSignal,
     required IsBlockedFingerprint isBlockedFingerprint,
     required LoadBurnAfterReadDelay loadBurnAfterReadDelay,
+    ResolveLanPeerAddress? resolveLanPeerAddress,
     Uuid? uuid,
   })  : _loadIdentity = loadIdentity,
         _loadMessageService = loadMessageService,
@@ -253,6 +255,7 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
         _dispatchLocalSignal = dispatchLocalSignal,
         _isBlockedFingerprint = isBlockedFingerprint,
         _loadBurnAfterReadDelay = loadBurnAfterReadDelay,
+        _resolveLanPeerAddress = resolveLanPeerAddress,
         _uuid = uuid ?? const Uuid(),
         super(const PeerSessionState()) {
     _stateSubscription = _webRtcManager.states.listen(_handleTransportState);
@@ -270,6 +273,7 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
   final DispatchLocalSignal _dispatchLocalSignal;
   final IsBlockedFingerprint _isBlockedFingerprint;
   final LoadBurnAfterReadDelay _loadBurnAfterReadDelay;
+  final ResolveLanPeerAddress? _resolveLanPeerAddress;
   final Uuid _uuid;
 
   StreamSubscription<WebRtcSessionState>? _stateSubscription;
@@ -287,7 +291,10 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
   String? _lastSentCustomStatusText;
   bool _automaticHelloSent = false;
 
-  Future<void> startOffer({Contact? targetContact}) async {
+  Future<void> startOffer({
+    Contact? targetContact,
+    bool refreshLanAddress = true,
+  }) async {
     if (targetContact != null && _isBlockedFingerprint(targetContact.fingerprint)) {
       _setError('Blocked contacts cannot start peer sessions.');
       return;
@@ -321,6 +328,31 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
     );
 
     try {
+      final resolveAddress = _resolveLanPeerAddress;
+      if (refreshLanAddress &&
+          resolveAddress != null &&
+          targetContact != null &&
+          targetContact.trustLevel == ContactTrustLevel.verified) {
+        final address = await resolveAddress(targetContact.fingerprint);
+        if (!mounted || state.sessionId != sessionId) {
+          return;
+        }
+        if (_isBlockedFingerprint(targetContact.fingerprint)) {
+          _setError('Blocked contacts cannot start peer sessions.');
+          return;
+        }
+        final targetAddress = address ?? targetContact.lastKnownAddress?.trim();
+        if (targetAddress == null || targetAddress.isEmpty) {
+          state = state.copyWith(connectionState: WebRtcSessionState.failed);
+          _setError(
+            'Could not find ${targetContact.displayName} on the LAN. '
+            'Make sure both devices are on the same local network and GungChat is open.',
+          );
+          return;
+        }
+        state = state.copyWith(targetAddress: targetAddress);
+      }
+
       await _configureTransport(initiator: true);
       final offer = await _webRtcManager.createOffer();
       _appendLocalSignal(
@@ -334,12 +366,14 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
       state = state.copyWith(
         lastEvent: targetContact == null
             ? 'Offer ready. Share it with your peer, then paste the answer and ICE payloads here.'
-            : targetContact.lastKnownAddress == null
+            : state.targetAddress == null
                 ? 'Offer ready for ${targetContact.displayName}. Share it through the selected contact channel, then paste the answer and ICE payloads here.'
                 : 'Offer prepared for ${targetContact.displayName}. Waiting for the reply over LAN.',
       );
     } catch (error) {
-      _setError('Could not start an offer: $error');
+      if (mounted && state.sessionId == sessionId) {
+        _setError('Could not start an offer: $error');
+      }
     }
   }
 
@@ -359,19 +393,26 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
     state = state.copyWith(
       isApplyingSignal: true,
       lastError: null,
-      expectedRemoteFingerprint:
-          targetContact?.fingerprint ?? state.expectedRemoteFingerprint,
-      targetDisplayName: targetContact?.displayName ?? state.targetDisplayName,
-      targetAddress: targetContact?.lastKnownAddress ?? state.targetAddress,
     );
 
     try {
       final envelope = _signalingService.decode(trimmed);
       switch (envelope.type) {
         case SignalingEnvelopeType.offer:
+          if (targetContact != null) {
+            state = state.copyWith(
+              expectedRemoteFingerprint: targetContact.fingerprint,
+              targetDisplayName: targetContact.displayName,
+              targetAddress: targetContact.lastKnownAddress ?? state.targetAddress,
+            );
+          }
           await _applyRemoteOffer(envelope, rawSignal: trimmed);
         case SignalingEnvelopeType.answer:
-          await _applyRemoteAnswer(envelope, rawSignal: trimmed);
+          await _applyRemoteAnswer(
+            envelope,
+            rawSignal: trimmed,
+            targetContact: targetContact,
+          );
         case SignalingEnvelopeType.iceCandidate:
           await _applyRemoteIceCandidate(envelope, rawSignal: trimmed);
         case SignalingEnvelopeType.callOffer:
@@ -994,6 +1035,7 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
   Future<void> _applyRemoteAnswer(
     SignalingEnvelope envelope, {
     required String rawSignal,
+    Contact? targetContact,
   }) async {
     if (state.sessionId == null ||
         state.sessionId != envelope.sessionId ||
@@ -1006,10 +1048,21 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
     }
 
     final identity = await _ensureLocalIdentity();
+    state = state.copyWith(
+      expectedRemoteFingerprint:
+          state.expectedRemoteFingerprint ?? targetContact?.fingerprint,
+    );
     await _establishSharedSecret(
       localIdentity: identity,
       payload: envelope.payload,
     );
+    if (targetContact != null &&
+        targetContact.fingerprint == state.remoteFingerprint) {
+      state = state.copyWith(
+        targetDisplayName: state.targetDisplayName ?? targetContact.displayName,
+        targetAddress: state.targetAddress ?? targetContact.lastKnownAddress,
+      );
+    }
 
     await _webRtcManager.applyRemoteDescription(
       _sessionDescriptionFromPayload(envelope.payload),

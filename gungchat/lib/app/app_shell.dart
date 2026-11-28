@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,11 +46,15 @@ class _AppShellState extends ConsumerState<AppShell>
     _deepLinkSubscription =
         ref.read(appLinksProvider).uriLinkStream.listen(_handleIncomingUri);
     unawaited(_startLanSignaling());
+    unawaited(_startLanDiscovery());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     ref.read(appLifecycleStateProvider.notifier).state = state;
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_startLanDiscovery());
+    }
     final appLockSettings = ref.read(appLockSettingsProvider);
     if (!appLockSettings.enabled) {
       return;
@@ -98,6 +103,14 @@ class _AppShellState extends ConsumerState<AppShell>
         unawaited(_handleIncomingLanSignal(incomingSignal));
       },
     );
+  }
+
+  Future<void> _startLanDiscovery() async {
+    try {
+      await ref.read(discoveryServiceProvider).ensureListening();
+    } on SocketException catch (error) {
+      debugPrint('Could not start LAN discovery: $error');
+    }
   }
 
   Future<void> _handleIncomingLanSignal(LanReceivedSignal incomingSignal) async {

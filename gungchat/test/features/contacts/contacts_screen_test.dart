@@ -372,6 +372,66 @@ void main() {
     expect(find.text('Nearby Peers'), findsNothing);
   });
 
+  testWidgets('a trusted contact can connect without a saved address', (
+    WidgetTester tester,
+  ) async {
+    const contact = Contact(
+      id: '00:11:22:33:44:55:66:77',
+      displayName: 'Saved peer',
+      fingerprint: '00:11:22:33:44:55:66:77',
+      trustLevel: ContactTrustLevel.verified,
+    );
+    await tester.pumpWidget(
+      _buildApp(
+        overrides: [
+          deviceIdentityProvider.overrideWith(
+            (ref) async => DeviceIdentity(
+              publicKey: Uint8List(32),
+              privateKey: Uint8List(32),
+              fingerprint: 'me:01:02:03',
+            ),
+          ),
+          contactExchangeServiceProvider.overrideWith(
+            (ref) => const _FakeContactExchangeService(),
+          ),
+          contactBookProvider.overrideWith(
+            (ref) => ContactBookController(
+              storage: _FakeContactBookStorage([contact]),
+            ),
+          ),
+          blockedContactsProvider.overrideWith(
+            (ref) => ContactBlockController(storage: _FakeContactBlockStore()),
+          ),
+          labelServiceProvider.overrideWith((ref) async => _FakeLabelService()),
+          contactNotesServiceProvider.overrideWith(
+            (ref) async => _FakeContactNotesService(),
+          ),
+          conversationMuteServiceProvider.overrideWith(
+            (ref) async => _FakeConversationMuteService(),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final connect = find.text('Connect');
+    await tester.scrollUntilVisible(
+      connect,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(connect);
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ContactsScreen)),
+    );
+    expect(
+      container.read(pendingPeerConnectIntentProvider)?.fingerprint,
+      contact.fingerprint,
+    );
+  });
+
   testWidgets('contacts screen disables local scanning on Windows', (
     WidgetTester tester,
   ) async {

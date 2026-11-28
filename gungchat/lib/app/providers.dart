@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -438,9 +440,18 @@ final peerSessionControllerProvider =
     isBlockedFingerprint: (fingerprint) {
       return ref.read(blockedContactsProvider).contains(fingerprint);
     },
+    resolveLanPeerAddress: (fingerprint) async {
+      try {
+        return await ref.read(discoveryServiceProvider).findPeerAddress(
+              fingerprint,
+            );
+      } on SocketException catch (error) {
+        debugPrint('LAN address lookup failed; trying the saved address: $error');
+        return null;
+      }
+    },
     loadBurnAfterReadDelay: () => ref.read(burnAfterReadDelayProvider),
   );
-  ref.onDispose(controller.dispose);
   return controller;
 });
 
@@ -461,9 +472,12 @@ final contactBookStorageProvider = Provider<ContactBookStorage>((ref) {
 });
 
 final discoveryServiceProvider = Provider<DiscoveryService>((ref) {
-  return DiscoveryService(
-    contactExchangeService: ref.watch(contactExchangeServiceProvider),
+  final service = DiscoveryService(
+    readLocalFingerprint: () =>
+        ref.read(deviceIdentityProvider).asData?.value.fingerprint,
   );
+  ref.onDispose(service.dispose);
+  return service;
 });
 
 final contactBookProvider =

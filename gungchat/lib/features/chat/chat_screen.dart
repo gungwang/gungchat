@@ -1203,9 +1203,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     ref.read(selectedContactFingerprintProvider.notifier).state =
         contact.fingerprint;
 
-    final hasLanAddress =
-        (contact.lastKnownAddress?.trim().isNotEmpty ?? false);
-    if (!hasLanAddress || contact.trustLevel != ContactTrustLevel.verified) {
+    if (contact.trustLevel != ContactTrustLevel.verified) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -1225,13 +1223,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
 
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Connecting to ${contact.displayName} over LAN.',
-          ),
-        ),
-      );
+      final error = intent.autoStartOffer
+          ? ref.read(peerSessionControllerProvider).lastError
+          : null;
+      _showSnack(error ?? 'Connecting to ${contact.displayName} over LAN.');
     }
   }
 
@@ -1501,7 +1496,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final canQuickConnect = !canSendSecure &&
         selectedContact != null &&
         !isSelectedContactBlocked &&
-        (selectedContact.lastKnownAddress?.trim().isNotEmpty ?? false) &&
         selectedContact.trustLevel == ContactTrustLevel.verified;
     final isRecordingVoice = voiceMessageService.isRecording;
     final composerEnabled = !isRecordingVoice;
@@ -1591,7 +1585,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   onStartOffer: () async {
                     await ref
                         .read(peerSessionControllerProvider.notifier)
-                        .startOffer(targetContact: selectedContact);
+                        .startOffer(
+                          targetContact: selectedContact,
+                          refreshLanAddress: false,
+                        );
                   },
                   onApplySignal: () async {
                     await _applyImportedText(selectedContact);

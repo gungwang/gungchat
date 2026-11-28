@@ -787,8 +787,7 @@ class _SavedContactTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final isTrusted = contact.trustLevel == ContactTrustLevel.verified;
-    final canConnect =
-        !isBlocked && isTrusted && contact.lastKnownAddress != null;
+    final canConnect = !isBlocked && isTrusted;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
