@@ -347,5 +347,8 @@
   "incomingConnectionTitle": "Connexion entrante",
   "incomingConnectionMessage": "{name} souhaite se connecter avec vous",
   "incomingConnectionAccept": "Accepter",
-  "incomingConnectionDecline": "Refuser"
+  "incomingConnectionDecline": "Refuser",
+  "sendFeedbackTitle": "Envoyer des commentaires",
+  "sendFeedbackSubtitle": "Envoyez vos suggestions ou rapports de bogues à {email}",
+  "sendFeedbackUnavailable": "Aucune app de messagerie trouvée. Envoyez vos commentaires à {email}"
 }

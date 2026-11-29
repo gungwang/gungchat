@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gungchat/app/providers.dart';
 import 'package:gungchat/core/storage/message_db.dart';
+import 'package:gungchat/features/settings/feedback_launcher.dart';
 import 'package:gungchat/features/settings/settings_screen.dart';
 import 'package:gungchat/l10n/app_localizations.dart';
 import 'package:gungchat/templates/quick_reply_service.dart';
@@ -255,4 +256,58 @@ void main() {
     expect(find.text('Ajustes'), findsOneWidget);
     expect(find.text('Idioma'), findsOneWidget);
   });
+
+  test('feedback email uri targets the feedback inbox', () {
+    final uri = FeedbackLauncher.buildUri();
+    expect(uri.scheme, 'mailto');
+    expect(uri.path, 'gungwang@outlook.com');
+    expect(uri.queryParameters['subject'], 'GungChat Feedback');
+    expect(uri.toString(), isNot(contains('+')));
+  });
+
+  testWidgets('send feedback opens email and falls back to showing the address', (
+    WidgetTester tester,
+  ) async {
+    final launcher = _FakeFeedbackLauncher(result: false);
+
+    await tester.pumpWidget(
+      _buildApp(
+        child: const SettingsScreen(),
+        overrides: <Override>[
+          quickReplyServiceProvider.overrideWith(
+            (ref) => Future<QuickReplyService>.value(_FakeQuickReplyService()),
+          ),
+          feedbackLauncherProvider.overrideWithValue(launcher),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Send feedback'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Send feedback'));
+    await tester.pumpAndSettle();
+
+    expect(launcher.openCount, 1);
+    expect(
+      find.text('No email app found. Please send feedback to gungwang@outlook.com'),
+      findsOneWidget,
+    );
+  });
+}
+
+class _FakeFeedbackLauncher extends FeedbackLauncher {
+  _FakeFeedbackLauncher({required this.result});
+
+  final bool result;
+  int openCount = 0;
+
+  @override
+  Future<bool> open() async {
+    openCount++;
+    return result;
+  }
 }

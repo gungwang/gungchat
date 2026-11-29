@@ -2088,6 +2088,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Decline'**
   String get incomingConnectionDecline;
+
+  /// No description provided for @sendFeedbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send feedback'**
+  String get sendFeedbackTitle;
+
+  /// No description provided for @sendFeedbackSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email your suggestions or bug reports to {email}'**
+  String sendFeedbackSubtitle(String email);
+
+  /// No description provided for @sendFeedbackUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No email app found. Please send feedback to {email}'**
+  String sendFeedbackUnavailable(String email);
 }
 
 class _AppLocalizationsDelegate

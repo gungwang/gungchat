@@ -1042,6 +1042,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get incomingConnectionDecline => '拒绝';
+
+  @override
+  String get sendFeedbackTitle => '发送反馈';
+
+  @override
+  String sendFeedbackSubtitle(String email) {
+    return '将建议或问题报告发送至 $email';
+  }
+
+  @override
+  String sendFeedbackUnavailable(String email) {
+    return '未找到邮件应用。请将反馈发送至 $email';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -2083,4 +2096,17 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get incomingConnectionDecline => '拒絕';
+
+  @override
+  String get sendFeedbackTitle => '傳送意見回饋';
+
+  @override
+  String sendFeedbackSubtitle(String email) {
+    return '將建議或問題回報傳送至 $email';
+  }
+
+  @override
+  String sendFeedbackUnavailable(String email) {
+    return '找不到郵件應用程式。請將意見回饋傳送至 $email';
+  }
 }

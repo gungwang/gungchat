@@ -51,6 +51,7 @@ import '../features/settings/app_lock_preferences.dart';
 import '../features/settings/burn_after_read_delay_preferences.dart';
 import '../features/settings/custom_status_preferences.dart';
 import '../features/settings/display_name_preferences.dart';
+import '../features/settings/feedback_launcher.dart';
 import '../features/settings/presence_preferences.dart';
 import '../features/settings/read_receipt_preferences.dart';
 import '../features/settings/link_preview_preferences.dart';
@@ -374,6 +375,10 @@ final contactExchangeServiceProvider = Provider<ContactExchangeService>((ref) {
 
 final deviceContactPickerProvider = Provider<DeviceContactPicker>((ref) {
   return const DeviceContactPicker();
+});
+
+final feedbackLauncherProvider = Provider<FeedbackLauncher>((ref) {
+  return const FeedbackLauncher();
 });
 
 final adbEmulatorBridgeServiceProvider = Provider<AdbEmulatorBridgeService>((ref) {

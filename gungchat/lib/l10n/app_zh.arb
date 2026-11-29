@@ -344,5 +344,8 @@
   "incomingConnectionTitle": "来电连接",
   "incomingConnectionMessage": "{name} 请求与你连接",
   "incomingConnectionAccept": "接受",
-  "incomingConnectionDecline": "拒绝"
+  "incomingConnectionDecline": "拒绝",
+  "sendFeedbackTitle": "发送反馈",
+  "sendFeedbackSubtitle": "将建议或问题报告发送至 {email}",
+  "sendFeedbackUnavailable": "未找到邮件应用。请将反馈发送至 {email}"
 }
