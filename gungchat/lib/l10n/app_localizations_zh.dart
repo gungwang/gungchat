@@ -223,6 +223,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String get manageAction => '管理';
 
   @override
+  String get contactNameLabel => '联系人名称';
+
+  @override
+  String get saveNameAction => '保存名称';
+
+  @override
+  String get contactRenamedLabel => '联系人已重命名';
+
+  @override
+  String get contactDetailsTitle => '联系人信息';
+
+  @override
+  String get phoneNumberLabel => '电话号码';
+
+  @override
+  String get emailLabel => '电子邮件';
+
+  @override
+  String get addressLabel => '地址';
+
+  @override
+  String get saveDetailsAction => '保存信息';
+
+  @override
+  String get importFromPhoneContactsAction => '从手机通讯录导入';
+
+  @override
+  String get contactDetailsSavedLabel => '联系人信息已保存';
+
+  @override
+  String get importedFromPhoneContactsLabel => '已从手机通讯录导入';
+
+  @override
+  String get contactsPermissionDeniedLabel => '需要通讯录权限才能导入';
+
+  @override
+  String get openSettingsAction => '打开设置';
+
+  @override
   String get openInChatAction => '在聊天中打开';
 
   @override
@@ -1217,6 +1256,45 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get manageAction => '管理';
+
+  @override
+  String get contactNameLabel => '聯絡人名稱';
+
+  @override
+  String get saveNameAction => '儲存名稱';
+
+  @override
+  String get contactRenamedLabel => '聯絡人已重新命名';
+
+  @override
+  String get contactDetailsTitle => '聯絡人資訊';
+
+  @override
+  String get phoneNumberLabel => '電話號碼';
+
+  @override
+  String get emailLabel => '電子郵件';
+
+  @override
+  String get addressLabel => '地址';
+
+  @override
+  String get saveDetailsAction => '儲存資訊';
+
+  @override
+  String get importFromPhoneContactsAction => '從手機通訊錄匯入';
+
+  @override
+  String get contactDetailsSavedLabel => '聯絡人資訊已儲存';
+
+  @override
+  String get importedFromPhoneContactsLabel => '已從手機通訊錄匯入';
+
+  @override
+  String get contactsPermissionDeniedLabel => '需要通訊錄權限才能匯入';
+
+  @override
+  String get openSettingsAction => '開啟設定';
 
   @override
   String get openInChatAction => '在聊天中開啟';

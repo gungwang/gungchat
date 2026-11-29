@@ -237,6 +237,48 @@ class AppLocalizationsEs extends AppLocalizations {
   String get manageAction => 'Gestionar';
 
   @override
+  String get contactNameLabel => 'Nombre del contacto';
+
+  @override
+  String get saveNameAction => 'Guardar nombre';
+
+  @override
+  String get contactRenamedLabel => 'Contacto renombrado';
+
+  @override
+  String get contactDetailsTitle => 'Datos del contacto';
+
+  @override
+  String get phoneNumberLabel => 'Número de teléfono';
+
+  @override
+  String get emailLabel => 'Correo electrónico';
+
+  @override
+  String get addressLabel => 'Dirección';
+
+  @override
+  String get saveDetailsAction => 'Guardar datos';
+
+  @override
+  String get importFromPhoneContactsAction =>
+      'Importar de los contactos del teléfono';
+
+  @override
+  String get contactDetailsSavedLabel => 'Datos del contacto guardados';
+
+  @override
+  String get importedFromPhoneContactsLabel =>
+      'Importado de los contactos del teléfono';
+
+  @override
+  String get contactsPermissionDeniedLabel =>
+      'Se necesita permiso de contactos para importar';
+
+  @override
+  String get openSettingsAction => 'Abrir ajustes';
+
+  @override
   String get openInChatAction => 'Abrir en chat';
 
   @override

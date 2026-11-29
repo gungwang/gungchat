@@ -37,6 +37,7 @@ import '../features/chat/media_call_controller.dart';
 import '../features/contacts/contact_book_controller.dart';
 import '../features/contacts/contact_book_storage.dart';
 import '../features/contacts/contact_exchange_service.dart';
+import '../features/contacts/device_contact_picker.dart';
 import '../features/contacts/discovery_service.dart';
 import '../media/media_gallery_service.dart';
 import '../organization/contact_notes_service.dart';
@@ -364,6 +365,10 @@ final appLockServiceProvider = Provider<AppLockService>((ref) {
 
 final contactExchangeServiceProvider = Provider<ContactExchangeService>((ref) {
   return const ContactExchangeService();
+});
+
+final deviceContactPickerProvider = Provider<DeviceContactPicker>((ref) {
+  return const DeviceContactPicker();
 });
 
 final adbEmulatorBridgeServiceProvider = Provider<AdbEmulatorBridgeService>((ref) {

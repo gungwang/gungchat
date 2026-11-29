@@ -28,18 +28,23 @@ class ContactBookController extends StateNotifier<List<Contact>> {
     state = List<Contact>.unmodifiable(next);
   }
 
-  void addOrUpdate(Contact contact) {
+  /// Saves [contact] and returns the stored version, which keeps any name
+  /// the user gave this contact.
+  Contact addOrUpdate(Contact contact) {
     final next = [...state];
     final index = next.indexWhere(
       (existing) => existing.fingerprint == contact.fingerprint,
     );
 
+    final Contact saved;
     if (index == -1) {
-      next.add(contact);
+      saved = contact;
+      next.add(saved);
     } else {
       final existing = next[index];
-      next[index] = next[index].copyWith(
-        displayName: contact.displayName,
+      saved = existing.copyWith(
+        displayName:
+            existing.hasCustomName ? existing.displayName : contact.displayName,
         lastKnownAddress: contact.lastKnownAddress,
         lastSeenAt: contact.lastSeenAt,
         isLanDiscovered: contact.isLanDiscovered,
@@ -48,8 +53,48 @@ class ContactBookController extends StateNotifier<List<Contact>> {
             : contact.trustLevel,
         note: contact.note ?? existing.note,
       );
+      next[index] = saved;
     }
 
+    _commit(next);
+    return saved;
+  }
+
+  void rename(String fingerprint, String displayName) {
+    final name = displayName.trim();
+    if (name.isEmpty) {
+      return;
+    }
+    final next = [
+      for (final contact in state)
+        if (contact.fingerprint == fingerprint)
+          contact.copyWith(displayName: name, hasCustomName: true)
+        else
+          contact,
+    ];
+    _commit(next);
+  }
+
+  void updateDetails(
+    String fingerprint, {
+    String? phoneNumber,
+    String? email,
+    String? postalAddress,
+  }) {
+    _commit([
+      for (final contact in state)
+        if (contact.fingerprint == fingerprint)
+          contact.withDetails(
+            phoneNumber: phoneNumber,
+            email: email,
+            postalAddress: postalAddress,
+          )
+        else
+          contact,
+    ]);
+  }
+
+  void _commit(List<Contact> next) {
     next.sort(
       (left, right) => left.displayName.toLowerCase().compareTo(
             right.displayName.toLowerCase(),

@@ -13,6 +13,7 @@ import '../../organization/label_service.dart';
 import '../chat/peer_connect_intent.dart';
 import 'contact_exchange_service.dart';
 import 'contact_qr_scanner_screen.dart';
+import 'device_contact_picker.dart';
 import 'discovery_service.dart';
 
 class ContactsScreen extends ConsumerStatefulWidget {
@@ -119,6 +120,27 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
     ref.read(navigationIndexProvider.notifier).state = 0;
   }
 
+  void _openManageSheet(Contact contact) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85,
+          ),
+          child: SingleChildScrollView(
+            child: _ContactOrganizationCard(contact: contact),
+          ),
+        ),
+      ),
+    );
+  }
+
   String _resolvedDisplayName(DeviceIdentity identity) {
     return ref.read(contactExchangeServiceProvider).resolveDisplayName(
           identity: identity,
@@ -166,7 +188,10 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
             ),
             const SizedBox(height: 12),
             Card(
-              child: _ContactOrganizationCard(contact: selectedContact),
+              child: _ContactOrganizationCard(
+                key: ValueKey(selectedContact.fingerprint),
+                contact: selectedContact,
+              ),
             ),
           ],
           const SizedBox(height: 16),
@@ -338,6 +363,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                               ref
                                   .read(selectedContactFingerprintProvider.notifier)
                                   .state = contact.fingerprint;
+                              _openManageSheet(contact);
                             },
                             onOpenChat: () =>
                                 _openContactInChat(contact.fingerprint),
@@ -390,7 +416,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
 }
 
 class _ContactOrganizationCard extends ConsumerStatefulWidget {
-  const _ContactOrganizationCard({required this.contact});
+  const _ContactOrganizationCard({super.key, required this.contact});
 
   final Contact contact;
 
@@ -411,12 +437,25 @@ class _ContactOrganizationCardState
 
   final TextEditingController _labelController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
+  late final TextEditingController _nameController =
+      TextEditingController(text: widget.contact.displayName);
+  late final TextEditingController _phoneController =
+      TextEditingController(text: widget.contact.phoneNumber);
+  late final TextEditingController _emailController =
+      TextEditingController(text: widget.contact.email);
+  late final TextEditingController _addressController =
+      TextEditingController(text: widget.contact.postalAddress);
   String _selectedColorHex = '#4A7C59';
   bool _savingLabel = false;
   bool _savingNote = false;
+  bool _importing = false;
 
   @override
   void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _emailController.dispose();
+    _addressController.dispose();
     _labelController.dispose();
     _noteController.dispose();
     super.dispose();
@@ -443,6 +482,83 @@ class _ContactOrganizationCardState
           ),
           const SizedBox(height: 4),
           Text(l10n.organizationSubtitle),
+          const SizedBox(height: 16),
+          Text(l10n.contactNameLabel, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _nameController,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _saveName(),
+                  decoration: InputDecoration(
+                    border: const OutlineInputBorder(),
+                    labelText: l10n.contactNameLabel,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              FilledButton.tonal(
+                onPressed: _saveName,
+                child: Text(l10n.saveNameAction),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(l10n.contactDetailsTitle, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          if (ref.watch(deviceContactPickerProvider).isSupported) ...[
+            OutlinedButton.icon(
+              key: const ValueKey('import-phone-contact'),
+              onPressed: _importing ? null : _importFromPhoneContacts,
+              icon: const Icon(Icons.contacts_outlined),
+              label: Text(l10n.importFromPhoneContactsAction),
+            ),
+            const SizedBox(height: 8),
+          ],
+          TextField(
+            key: const ValueKey('contact-phone-field'),
+            controller: _phoneController,
+            keyboardType: TextInputType.phone,
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              labelText: l10n.phoneNumberLabel,
+              prefixIcon: const Icon(Icons.phone_outlined),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('contact-email-field'),
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              labelText: l10n.emailLabel,
+              prefixIcon: const Icon(Icons.email_outlined),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('contact-address-field'),
+            controller: _addressController,
+            keyboardType: TextInputType.streetAddress,
+            minLines: 1,
+            maxLines: 3,
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              labelText: l10n.addressLabel,
+              prefixIcon: const Icon(Icons.home_outlined),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.tonal(
+              onPressed: () => _saveDetails(),
+              child: Text(l10n.saveDetailsAction),
+            ),
+          ),
           const SizedBox(height: 16),
           Text(l10n.labelsTitle, style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
@@ -662,6 +778,82 @@ class _ContactOrganizationCardState
     );
   }
 
+  void _saveName() {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      return;
+    }
+    ref
+        .read(contactBookProvider.notifier)
+        .rename(widget.contact.fingerprint, name);
+    FocusScope.of(context).unfocus();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${context.l10n.contactRenamedLabel}: $name')),
+    );
+  }
+
+  void _saveDetails({bool announce = true}) {
+    ref.read(contactBookProvider.notifier).updateDetails(
+          widget.contact.fingerprint,
+          phoneNumber: _phoneController.text,
+          email: _emailController.text,
+          postalAddress: _addressController.text,
+        );
+    FocusScope.of(context).unfocus();
+    if (announce) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.contactDetailsSavedLabel)),
+      );
+    }
+  }
+
+  Future<void> _importFromPhoneContacts() async {
+    final picker = ref.read(deviceContactPickerProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    setState(() => _importing = true);
+    try {
+      final picked = await picker.pick();
+      if (!mounted || picked == null) {
+        return;
+      }
+      _phoneController.text = picked.phoneNumber ?? _phoneController.text;
+      _emailController.text = picked.email ?? _emailController.text;
+      _addressController.text =
+          picked.postalAddress ?? _addressController.text;
+      _saveDetails(announce: false);
+      if (picked.displayName.isNotEmpty) {
+        _nameController.text = picked.displayName;
+        ref
+            .read(contactBookProvider.notifier)
+            .rename(widget.contact.fingerprint, picked.displayName);
+      }
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.importedFromPhoneContactsLabel)),
+      );
+    } on DeviceContactPermissionDenied catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.contactsPermissionDeniedLabel),
+          action: error.permanently
+              ? SnackBarAction(
+                  label: l10n.openSettingsAction,
+                  onPressed: () => unawaited(picker.openSettings()),
+                )
+              : null,
+        ),
+      );
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('${l10n.importFromPhoneContactsAction}: $error')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _importing = false);
+      }
+    }
+  }
+
   Future<void> _toggleLabel({
     required ConversationLabel label,
     required bool isSelected,
@@ -807,6 +999,16 @@ class _SavedContactTile extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(contact.fingerprint),
+        if (contact.phoneNumber != null) ...[
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              const Icon(Icons.phone_outlined, size: 16),
+              const SizedBox(width: 4),
+              Flexible(child: Text(contact.phoneNumber!)),
+            ],
+          ),
+        ],
         if (contact.lastKnownAddress != null) ...[
           const SizedBox(height: 4),
           Text(contact.lastKnownAddress!),

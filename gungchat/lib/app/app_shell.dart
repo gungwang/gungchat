@@ -130,7 +130,7 @@ class _AppShellState extends ConsumerState<AppShell>
         ).copyWith(
               lastSeenAt: DateTime.now(),
             );
-        ref.read(contactBookProvider.notifier).addOrUpdate(contact);
+        contact = ref.read(contactBookProvider.notifier).addOrUpdate(contact);
       } on FormatException {
         contact = null;
       }

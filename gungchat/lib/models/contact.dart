@@ -19,6 +19,10 @@ class Contact {
     this.trustLevel = ContactTrustLevel.unknown,
     this.isLanDiscovered = false,
     this.note,
+    this.hasCustomName = false,
+    this.phoneNumber,
+    this.email,
+    this.postalAddress,
   });
 
   final String id;
@@ -30,6 +34,39 @@ class Contact {
   final bool isLanDiscovered;
   final String? note;
 
+  /// True when the user renamed this contact; the peer's advertised name
+  /// must not overwrite it.
+  final bool hasCustomName;
+
+  // Local-only details the user attached; never sent to the peer.
+  final String? phoneNumber;
+  final String? email;
+  final String? postalAddress;
+
+  /// Replaces all local details; blank values clear the field.
+  Contact withDetails({
+    String? phoneNumber,
+    String? email,
+    String? postalAddress,
+  }) {
+    String? clean(String? value) =>
+        value == null || value.trim().isEmpty ? null : value.trim();
+    return Contact(
+      id: id,
+      displayName: displayName,
+      fingerprint: fingerprint,
+      lastKnownAddress: lastKnownAddress,
+      lastSeenAt: lastSeenAt,
+      trustLevel: trustLevel,
+      isLanDiscovered: isLanDiscovered,
+      note: note,
+      hasCustomName: hasCustomName,
+      phoneNumber: clean(phoneNumber),
+      email: clean(email),
+      postalAddress: clean(postalAddress),
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'id': id,
@@ -40,6 +77,10 @@ class Contact {
       'trustLevel': trustLevel.name,
       'isLanDiscovered': isLanDiscovered,
       'note': note,
+      'hasCustomName': hasCustomName,
+      'phoneNumber': phoneNumber,
+      'email': email,
+      'postalAddress': postalAddress,
     };
   }
 
@@ -57,6 +98,10 @@ class Contact {
       ),
       isLanDiscovered: json['isLanDiscovered'] as bool? ?? false,
       note: json['note'] as String?,
+      hasCustomName: json['hasCustomName'] as bool? ?? false,
+      phoneNumber: json['phoneNumber'] as String?,
+      email: json['email'] as String?,
+      postalAddress: json['postalAddress'] as String?,
     );
   }
 
@@ -69,6 +114,7 @@ class Contact {
     ContactTrustLevel? trustLevel,
     bool? isLanDiscovered,
     String? note,
+    bool? hasCustomName,
     bool clearLastKnownAddress = false,
     bool clearLastSeenAt = false,
     bool clearNote = false,
@@ -84,6 +130,10 @@ class Contact {
       trustLevel: trustLevel ?? this.trustLevel,
       isLanDiscovered: isLanDiscovered ?? this.isLanDiscovered,
       note: clearNote ? null : note ?? this.note,
+      hasCustomName: hasCustomName ?? this.hasCustomName,
+      phoneNumber: phoneNumber,
+      email: email,
+      postalAddress: postalAddress,
     );
   }
 }
