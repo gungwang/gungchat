@@ -82,6 +82,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get displayNameLabel => '显示名称';
 
   @override
+  String get displayNameHelp => '连接时向联系人显示的名称。';
+
+  @override
+  String get displayNameSavedLabel => '显示名称已保存';
+
+  @override
   String get contactCardUnavailableLabel => '联系人卡片不可用';
 
   @override
@@ -221,6 +227,45 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get manageAction => '管理';
+
+  @override
+  String get contactNameLabel => '联系人名称';
+
+  @override
+  String get saveNameAction => '保存名称';
+
+  @override
+  String get contactRenamedLabel => '联系人已重命名';
+
+  @override
+  String get contactDetailsTitle => '联系人信息';
+
+  @override
+  String get phoneNumberLabel => '电话号码';
+
+  @override
+  String get emailLabel => '电子邮件';
+
+  @override
+  String get addressLabel => '地址';
+
+  @override
+  String get saveDetailsAction => '保存信息';
+
+  @override
+  String get importFromPhoneContactsAction => '从手机通讯录导入';
+
+  @override
+  String get contactDetailsSavedLabel => '联系人信息已保存';
+
+  @override
+  String get importedFromPhoneContactsLabel => '已从手机通讯录导入';
+
+  @override
+  String get contactsPermissionDeniedLabel => '需要通讯录权限才能导入';
+
+  @override
+  String get openSettingsAction => '打开设置';
 
   @override
   String get openInChatAction => '在聊天中打开';
@@ -842,6 +887,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get attachmentMenuGallery => '图库';
 
   @override
+  String get attachmentMenuSharedMedia => '共享媒体';
+
+  @override
   String get attachmentMenuFiles => '文件';
 
   @override
@@ -980,6 +1028,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get messageBubbleOriginalMessageGone => '原消息已不可用。';
+
+  @override
+  String get incomingConnectionTitle => '来电连接';
+
+  @override
+  String incomingConnectionMessage(Object name) {
+    return '$name 请求与你连接';
+  }
+
+  @override
+  String get incomingConnectionAccept => '接受';
+
+  @override
+  String get incomingConnectionDecline => '拒绝';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -1058,6 +1120,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get displayNameLabel => '顯示名稱';
+
+  @override
+  String get displayNameHelp => '連線時向聯絡人顯示的名稱。';
+
+  @override
+  String get displayNameSavedLabel => '顯示名稱已儲存';
 
   @override
   String get contactCardUnavailableLabel => '聯絡人卡片不可用';
@@ -1200,6 +1268,45 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get manageAction => '管理';
+
+  @override
+  String get contactNameLabel => '聯絡人名稱';
+
+  @override
+  String get saveNameAction => '儲存名稱';
+
+  @override
+  String get contactRenamedLabel => '聯絡人已重新命名';
+
+  @override
+  String get contactDetailsTitle => '聯絡人資訊';
+
+  @override
+  String get phoneNumberLabel => '電話號碼';
+
+  @override
+  String get emailLabel => '電子郵件';
+
+  @override
+  String get addressLabel => '地址';
+
+  @override
+  String get saveDetailsAction => '儲存資訊';
+
+  @override
+  String get importFromPhoneContactsAction => '從手機通訊錄匯入';
+
+  @override
+  String get contactDetailsSavedLabel => '聯絡人資訊已儲存';
+
+  @override
+  String get importedFromPhoneContactsLabel => '已從手機通訊錄匯入';
+
+  @override
+  String get contactsPermissionDeniedLabel => '需要通訊錄權限才能匯入';
+
+  @override
+  String get openSettingsAction => '開啟設定';
 
   @override
   String get openInChatAction => '在聊天中開啟';
@@ -1821,6 +1928,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get attachmentMenuGallery => '圖庫';
 
   @override
+  String get attachmentMenuSharedMedia => '共享媒體';
+
+  @override
   String get attachmentMenuFiles => '檔案';
 
   @override
@@ -1959,4 +2069,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get messageBubbleOriginalMessageGone => '原訊息已不可用。';
+
+  @override
+  String get incomingConnectionTitle => '來電連線';
+
+  @override
+  String incomingConnectionMessage(Object name) {
+    return '$name 請求與你連線';
+  }
+
+  @override
+  String get incomingConnectionAccept => '接受';
+
+  @override
+  String get incomingConnectionDecline => '拒絕';
 }

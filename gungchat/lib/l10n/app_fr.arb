@@ -24,6 +24,8 @@
   "yourConnectQrTitle": "Votre QR de connexion",
   "yourConnectQrHelp": "Ouvrez cette page sur l'autre appareil et scannez ce code QR. GungChat échangera les identités et se connectera automatiquement sur le LAN.",
   "displayNameLabel": "Nom affiché",
+  "displayNameHelp": "Affiché à vos contacts lors de la connexion.",
+  "displayNameSavedLabel": "Nom affiché enregistré",
   "contactCardUnavailableLabel": "Carte de contact indisponible",
   "identityUnavailableLabel": "Identité indisponible",
   "fingerprintLabel": "Empreinte",
@@ -70,6 +72,19 @@
   "lanDiscoveredChip": "Découvert sur le LAN",
   "scanQrFirstChip": "Scannez le QR d'abord",
   "manageAction": "Gérer",
+  "contactNameLabel": "Nom du contact",
+  "saveNameAction": "Enregistrer le nom",
+  "contactRenamedLabel": "Contact renommé",
+  "contactDetailsTitle": "Coordonnées du contact",
+  "phoneNumberLabel": "Numéro de téléphone",
+  "emailLabel": "E-mail",
+  "addressLabel": "Adresse",
+  "saveDetailsAction": "Enregistrer les coordonnées",
+  "importFromPhoneContactsAction": "Importer depuis les contacts du téléphone",
+  "contactDetailsSavedLabel": "Coordonnées enregistrées",
+  "importedFromPhoneContactsLabel": "Importé depuis les contacts du téléphone",
+  "contactsPermissionDeniedLabel": "L'autorisation d'accès aux contacts est nécessaire pour importer",
+  "openSettingsAction": "Ouvrir les réglages",
   "openInChatAction": "Ouvrir dans la discussion",
   "connectAction": "Connecter",
   "needsQrAction": "QR requis",
@@ -278,6 +293,8 @@
   "@composerTypingStatus": { "placeholders": { "name": {} } },
 
   "attachmentMenuGallery": "Galerie",
+
+  "attachmentMenuSharedMedia": "Médias partagés",
   "attachmentMenuFiles": "Fichiers",
   "attachmentMenuLocation": "Position",
   "attachmentMenuContact": "Contact",
@@ -326,5 +343,9 @@
   "messageBubbleErasePermanentlyBody": "Cela supprime l'enregistrement du message au lieu d'afficher un marqueur de suppression.",
   "messageBubbleEraseLabel": "Effacer",
   "messageBubbleDeleteLabel": "Supprimer",
-  "messageBubbleOriginalMessageGone": "Le message d'origine n'est plus disponible."
+  "messageBubbleOriginalMessageGone": "Le message d'origine n'est plus disponible.",
+  "incomingConnectionTitle": "Connexion entrante",
+  "incomingConnectionMessage": "{name} souhaite se connecter avec vous",
+  "incomingConnectionAccept": "Accepter",
+  "incomingConnectionDecline": "Refuser"
 }

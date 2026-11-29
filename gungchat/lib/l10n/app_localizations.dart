@@ -247,6 +247,18 @@ abstract class AppLocalizations {
   /// **'Display name'**
   String get displayNameLabel;
 
+  /// No description provided for @displayNameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to your contacts when you connect.'**
+  String get displayNameHelp;
+
+  /// No description provided for @displayNameSavedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name saved'**
+  String get displayNameSavedLabel;
+
   /// No description provided for @contactCardUnavailableLabel.
   ///
   /// In en, this message translates to:
@@ -522,6 +534,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Manage'**
   String get manageAction;
+
+  /// No description provided for @contactNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact name'**
+  String get contactNameLabel;
+
+  /// No description provided for @saveNameAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save name'**
+  String get saveNameAction;
+
+  /// No description provided for @contactRenamedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact renamed'**
+  String get contactRenamedLabel;
+
+  /// No description provided for @contactDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact details'**
+  String get contactDetailsTitle;
+
+  /// No description provided for @phoneNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get phoneNumberLabel;
+
+  /// No description provided for @emailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get emailLabel;
+
+  /// No description provided for @addressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get addressLabel;
+
+  /// No description provided for @saveDetailsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save details'**
+  String get saveDetailsAction;
+
+  /// No description provided for @importFromPhoneContactsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from phone contacts'**
+  String get importFromPhoneContactsAction;
+
+  /// No description provided for @contactDetailsSavedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact details saved'**
+  String get contactDetailsSavedLabel;
+
+  /// No description provided for @importedFromPhoneContactsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported from phone contacts'**
+  String get importedFromPhoneContactsLabel;
+
+  /// No description provided for @contactsPermissionDeniedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts permission is needed to import'**
+  String get contactsPermissionDeniedLabel;
+
+  /// No description provided for @openSettingsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get openSettingsAction;
 
   /// No description provided for @openInChatAction.
   ///
@@ -1693,6 +1783,12 @@ abstract class AppLocalizations {
   /// **'Gallery'**
   String get attachmentMenuGallery;
 
+  /// No description provided for @attachmentMenuSharedMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared media'**
+  String get attachmentMenuSharedMedia;
+
   /// No description provided for @attachmentMenuFiles.
   ///
   /// In en, this message translates to:
@@ -1968,6 +2064,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The original message is no longer available.'**
   String get messageBubbleOriginalMessageGone;
+
+  /// No description provided for @incomingConnectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming connection'**
+  String get incomingConnectionTitle;
+
+  /// No description provided for @incomingConnectionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to connect with you'**
+  String incomingConnectionMessage(Object name);
+
+  /// No description provided for @incomingConnectionAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get incomingConnectionAccept;
+
+  /// No description provided for @incomingConnectionDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get incomingConnectionDecline;
 }
 
 class _AppLocalizationsDelegate

@@ -85,6 +85,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get displayNameLabel => 'Nombre visible';
 
   @override
+  String get displayNameHelp => 'Se muestra a tus contactos al conectar.';
+
+  @override
+  String get displayNameSavedLabel => 'Nombre visible guardado';
+
+  @override
   String get contactCardUnavailableLabel => 'Tarjeta de contacto no disponible';
 
   @override
@@ -235,6 +241,48 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get manageAction => 'Gestionar';
+
+  @override
+  String get contactNameLabel => 'Nombre del contacto';
+
+  @override
+  String get saveNameAction => 'Guardar nombre';
+
+  @override
+  String get contactRenamedLabel => 'Contacto renombrado';
+
+  @override
+  String get contactDetailsTitle => 'Datos del contacto';
+
+  @override
+  String get phoneNumberLabel => 'Número de teléfono';
+
+  @override
+  String get emailLabel => 'Correo electrónico';
+
+  @override
+  String get addressLabel => 'Dirección';
+
+  @override
+  String get saveDetailsAction => 'Guardar datos';
+
+  @override
+  String get importFromPhoneContactsAction =>
+      'Importar de los contactos del teléfono';
+
+  @override
+  String get contactDetailsSavedLabel => 'Datos del contacto guardados';
+
+  @override
+  String get importedFromPhoneContactsLabel =>
+      'Importado de los contactos del teléfono';
+
+  @override
+  String get contactsPermissionDeniedLabel =>
+      'Se necesita permiso de contactos para importar';
+
+  @override
+  String get openSettingsAction => 'Abrir ajustes';
 
   @override
   String get openInChatAction => 'Abrir en chat';
@@ -887,6 +935,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get attachmentMenuGallery => 'Galería';
 
   @override
+  String get attachmentMenuSharedMedia => 'Multimedia compartida';
+
+  @override
   String get attachmentMenuFiles => 'Archivos';
 
   @override
@@ -1032,4 +1083,18 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get messageBubbleOriginalMessageGone =>
       'El mensaje original ya no está disponible.';
+
+  @override
+  String get incomingConnectionTitle => 'Conexión entrante';
+
+  @override
+  String incomingConnectionMessage(Object name) {
+    return '$name quiere conectarse contigo';
+  }
+
+  @override
+  String get incomingConnectionAccept => 'Aceptar';
+
+  @override
+  String get incomingConnectionDecline => 'Rechazar';
 }

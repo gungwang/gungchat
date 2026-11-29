@@ -20,26 +20,55 @@ class ContactBookController extends StateNotifier<List<Contact>> {
       return;
     }
 
-    final next = [...contacts]..sort(
-        (left, right) => left.displayName.toLowerCase().compareTo(
-              right.displayName.toLowerCase(),
-            ),
-      );
+    final next = [...contacts]..sort(_byMostContacted);
     state = List<Contact>.unmodifiable(next);
   }
 
-  void addOrUpdate(Contact contact) {
+  /// Most contacted first, then alphabetical — like a phone's favorites.
+  static int _byMostContacted(Contact left, Contact right) {
+    final byCount = right.contactCount.compareTo(left.contactCount);
+    if (byCount != 0) {
+      return byCount;
+    }
+    return left.displayName.toLowerCase().compareTo(
+          right.displayName.toLowerCase(),
+        );
+  }
+
+  /// Counts one more conversation with [fingerprint].
+  void recordContact(String fingerprint) {
+    if (!state.any((contact) => contact.fingerprint == fingerprint)) {
+      return;
+    }
+    _commit([
+      for (final contact in state)
+        if (contact.fingerprint == fingerprint)
+          contact.copyWith(
+            contactCount: contact.contactCount + 1,
+            lastSeenAt: DateTime.now(),
+          )
+        else
+          contact,
+    ]);
+  }
+
+  /// Saves [contact] and returns the stored version, which keeps any name
+  /// the user gave this contact.
+  Contact addOrUpdate(Contact contact) {
     final next = [...state];
     final index = next.indexWhere(
       (existing) => existing.fingerprint == contact.fingerprint,
     );
 
+    final Contact saved;
     if (index == -1) {
-      next.add(contact);
+      saved = contact;
+      next.add(saved);
     } else {
       final existing = next[index];
-      next[index] = next[index].copyWith(
-        displayName: contact.displayName,
+      saved = existing.copyWith(
+        displayName:
+            existing.hasCustomName ? existing.displayName : contact.displayName,
         lastKnownAddress: contact.lastKnownAddress,
         lastSeenAt: contact.lastSeenAt,
         isLanDiscovered: contact.isLanDiscovered,
@@ -48,13 +77,49 @@ class ContactBookController extends StateNotifier<List<Contact>> {
             : contact.trustLevel,
         note: contact.note ?? existing.note,
       );
+      next[index] = saved;
     }
 
-    next.sort(
-      (left, right) => left.displayName.toLowerCase().compareTo(
-            right.displayName.toLowerCase(),
-          ),
-    );
+    _commit(next);
+    return saved;
+  }
+
+  void rename(String fingerprint, String displayName) {
+    final name = displayName.trim();
+    if (name.isEmpty) {
+      return;
+    }
+    final next = [
+      for (final contact in state)
+        if (contact.fingerprint == fingerprint)
+          contact.copyWith(displayName: name, hasCustomName: true)
+        else
+          contact,
+    ];
+    _commit(next);
+  }
+
+  void updateDetails(
+    String fingerprint, {
+    String? phoneNumber,
+    String? email,
+    String? postalAddress,
+  }) {
+    _commit([
+      for (final contact in state)
+        if (contact.fingerprint == fingerprint)
+          contact.withDetails(
+            phoneNumber: phoneNumber,
+            email: email,
+            postalAddress: postalAddress,
+          )
+        else
+          contact,
+    ]);
+  }
+
+  void _commit(List<Contact> next) {
+    next.sort(_byMostContacted);
     state = List<Contact>.unmodifiable(next);
     unawaited(_storage.saveContacts(state));
   }

@@ -88,18 +88,19 @@ class _CallHeader extends StatelessWidget {
             'Video Call',
             style: TextStyle(
               color: Colors.white,
+              fontSize: 11,
               fontWeight: FontWeight.w600,
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
         Text(
           call.contact?.displayName ?? 'Unknown contact',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 30,
+            fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -108,7 +109,7 @@ class _CallHeader extends StatelessWidget {
           call.statusText,
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.88),
-            fontSize: 15,
+            fontSize: 13,
           ),
         ),
         if (call.hasDuration) ...[
@@ -160,24 +161,24 @@ class _RemoteStage extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 132,
-              height: 132,
+              width: 96,
+              height: 96,
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.10),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.person_rounded,
-                size: 72,
+                size: 52,
                 color: Colors.white70,
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
             Text(
               call.contact?.displayName ?? 'Waiting for video…',
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 22,
+                fontSize: 16,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -186,7 +187,7 @@ class _RemoteStage extends StatelessWidget {
               call.statusText,
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.82),
-                fontSize: 15,
+                fontSize: 13,
               ),
             ),
           ],

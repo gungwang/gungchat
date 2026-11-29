@@ -4,141 +4,132 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import '../../core/encryption/key_manager.dart';
-import 'contact_exchange_service.dart';
-
-@immutable
-class DiscoveryCandidate {
-  const DiscoveryCandidate({
-    required this.displayName,
-    required this.host,
-    required this.port,
-    this.fingerprint,
-    this.contactPayload,
-  });
-
-  final String displayName;
-  final String host;
-  final int port;
-  final String? fingerprint;
-  final String? contactPayload;
-}
-
 class DiscoveryService {
-  const DiscoveryService({ContactExchangeService? contactExchangeService})
-      : _contactExchangeService =
-            contactExchangeService ?? const ContactExchangeService();
+  DiscoveryService({
+    required String? Function() readLocalFingerprint,
+    int port = discoveryPort,
+    InternetAddress? lookupAddress,
+  }) : _readLocalFingerprint = readLocalFingerprint,
+       _port = port,
+       _lookupAddress = lookupAddress ?? InternetAddress('255.255.255.255');
 
   static const int discoveryPort = 45454;
-  static const String discoveryMessageType = 'discover';
-  static const String announcementMessageType = 'announce';
+  static const _lookupPrefix = 'gungchat:find-peer:';
+  static const _replyPrefix = 'gungchat:peer-address:';
 
-  final ContactExchangeService _contactExchangeService;
+  final String? Function() _readLocalFingerprint;
+  final int _port;
+  final InternetAddress _lookupAddress;
+  RawDatagramSocket? _responder;
+  Future<void>? _startup;
+  bool _disposed = false;
 
-  Future<List<DiscoveryCandidate>> discoverLanPeers({
-    required DeviceIdentity identity,
-    required String displayName,
-    Duration timeout = const Duration(seconds: 4),
-  }) async {
-    final localCard = await _contactExchangeService.buildLocalContactCard(
-      identity: identity,
-      displayName: displayName,
-      port: discoveryPort,
-    );
+  Future<void> ensureListening() {
+    return _startup ??= _startResponder();
+  }
 
-    final socket = await RawDatagramSocket.bind(
-      InternetAddress.anyIPv4,
-      discoveryPort,
-      reuseAddress: true,
-      reusePort: true,
-    );
-    socket.broadcastEnabled = true;
+  Future<void> _startResponder() async {
+    final RawDatagramSocket socket;
+    try {
+      socket = await RawDatagramSocket.bind(
+        InternetAddress.anyIPv4,
+        _port,
+        reuseAddress: false,
+      );
+    } on SocketException {
+      _startup = null;
+      rethrow;
+    }
 
-    final candidates = <String, DiscoveryCandidate>{};
-    final completer = Completer<void>();
-    final timer = Timer(timeout, () {
-      if (!completer.isCompleted) {
-        completer.complete();
-      }
-    });
+    if (_disposed) {
+      socket.close();
+      return;
+    }
 
-    late final StreamSubscription<RawSocketEvent> subscription;
-    subscription = socket.listen((event) {
-      if (event != RawSocketEvent.read) {
-        return;
-      }
-
-      Datagram? datagram;
-      while ((datagram = socket.receive()) != null) {
-        final currentDatagram = datagram!;
-        final packet = _decodePacket(currentDatagram.data);
-        if (packet == null || packet.fingerprint == identity.fingerprint) {
-          continue;
+    _responder = socket;
+    socket.listen(
+      (event) {
+        if (event != RawSocketEvent.read) {
+          return;
         }
-
-        if (packet.type == discoveryMessageType) {
-          final response = _encodePacket(
-            type: announcementMessageType,
-            card: localCard,
-          );
+        for (var datagram = socket.receive();
+            datagram != null;
+            datagram = socket.receive()) {
+          final request = utf8.decode(datagram.data, allowMalformed: true);
+          if (!request.startsWith(_lookupPrefix)) {
+            continue;
+          }
+          final fingerprint = _readLocalFingerprint();
+          if (fingerprint == null || request != '$_lookupPrefix$fingerprint') {
+            continue;
+          }
           socket.send(
-            response,
-            currentDatagram.address,
-            currentDatagram.port,
+            utf8.encode('$_replyPrefix$fingerprint'),
+            datagram.address,
+            datagram.port,
           );
-          continue;
         }
+      },
+      onError: (Object error) {
+        debugPrint('LAN discovery listener failed: $error');
+        socket.close();
+        _responder = null;
+        _startup = null;
+      },
+      onDone: () {
+        _responder = null;
+        _startup = null;
+      },
+      cancelOnError: true,
+    );
+  }
 
-        if (packet.type != announcementMessageType) {
-          continue;
+  Future<String?> findPeerAddress(
+    String fingerprint, {
+    Duration timeout = const Duration(seconds: 1),
+  }) async {
+    final socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
+    socket.broadcastEnabled = true;
+    final result = Completer<String?>();
+    final subscription = socket.listen(
+      (event) {
+        if (event != RawSocketEvent.read || result.isCompleted) {
+          return;
         }
-
-        final candidate = DiscoveryCandidate(
-          displayName: packet.displayName,
-          host: currentDatagram.address.address,
-          port: packet.port,
-          fingerprint: packet.fingerprint,
-          contactPayload: packet.contactPayload,
-        );
-        candidates[_candidateKey(candidate)] = candidate;
-      }
-    });
+        for (var datagram = socket.receive();
+            datagram != null;
+            datagram = socket.receive()) {
+          if (datagram.port == _port &&
+              utf8.decode(datagram.data, allowMalformed: true) ==
+                  '$_replyPrefix$fingerprint') {
+            result.complete('${datagram.address.address}:${datagram.port}');
+            return;
+          }
+        }
+      },
+      onError: (Object error, StackTrace stack) {
+        if (!result.isCompleted) {
+          result.completeError(error, stack);
+        }
+      },
+    );
 
     try {
-      final discoverPacket = _encodePacket(
-        type: discoveryMessageType,
-        card: localCard,
-      );
-      final announcePacket = _encodePacket(
-        type: announcementMessageType,
-        card: localCard,
-      );
-
-      socket.send(
-        discoverPacket,
-        InternetAddress('255.255.255.255'),
-        discoveryPort,
-      );
-      socket.send(
-        announcePacket,
-        InternetAddress('255.255.255.255'),
-        discoveryPort,
-      );
-
-      await completer.future;
+      final request = utf8.encode('$_lookupPrefix$fingerprint');
+      if (socket.send(request, _lookupAddress, _port) != request.length) {
+        throw const SocketException('Could not send LAN discovery request.');
+      }
+      // The reply only supplies a route. The session still verifies the peer.
+      return await result.future.timeout(timeout, onTimeout: () => null);
     } finally {
-      timer.cancel();
       await subscription.cancel();
       socket.close();
     }
+  }
 
-    final result = candidates.values.toList()
-      ..sort(
-        (left, right) => left.displayName.toLowerCase().compareTo(
-              right.displayName.toLowerCase(),
-            ),
-      );
-    return result;
+  void dispose() {
+    _disposed = true;
+    _responder?.close();
   }
 
   Uri buildManualConnectionUri({
@@ -155,62 +146,4 @@ class DiscoveryService {
       },
     );
   }
-
-  List<int> _encodePacket({
-    required String type,
-    required ContactCard card,
-  }) {
-    return utf8.encode(
-      jsonEncode(
-        <String, dynamic>{
-          'version': 1,
-          'type': type,
-          'displayName': card.displayName,
-          'fingerprint': card.fingerprint,
-          'port': card.port,
-          'contactPayload': _contactExchangeService.encodeContactCard(card),
-        },
-      ),
-    );
-  }
-
-  _DiscoveryPacket? _decodePacket(List<int> bytes) {
-    try {
-      final json = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
-      if (json['version'] != 1) {
-        return null;
-      }
-
-      return _DiscoveryPacket(
-        type: json['type'] as String,
-        displayName: json['displayName'] as String,
-        fingerprint: json['fingerprint'] as String,
-        port: json['port'] as int,
-        contactPayload: json['contactPayload'] as String?,
-      );
-    } on FormatException {
-      return null;
-    }
-  }
-
-  String _candidateKey(DiscoveryCandidate candidate) {
-    return '${candidate.fingerprint ?? candidate.displayName}@${candidate.host}:${candidate.port}';
-  }
-}
-
-@immutable
-class _DiscoveryPacket {
-  const _DiscoveryPacket({
-    required this.type,
-    required this.displayName,
-    required this.fingerprint,
-    required this.port,
-    this.contactPayload,
-  });
-
-  final String type;
-  final String displayName;
-  final String fingerprint;
-  final int port;
-  final String? contactPayload;
 }

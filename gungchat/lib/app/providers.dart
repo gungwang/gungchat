@@ -1,8 +1,14 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:app_links/app_links.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/chat/chat_export_service.dart';
+import '../features/chat/incoming_connection_controller.dart';
 import '../features/chat/adb_emulator_bridge_service.dart';
 import '../features/chat/attachment_message_service.dart';
 import '../core/encryption/crypto_service.dart';
@@ -31,6 +37,7 @@ import '../features/chat/media_call_controller.dart';
 import '../features/contacts/contact_book_controller.dart';
 import '../features/contacts/contact_book_storage.dart';
 import '../features/contacts/contact_exchange_service.dart';
+import '../features/contacts/device_contact_picker.dart';
 import '../features/contacts/discovery_service.dart';
 import '../media/media_gallery_service.dart';
 import '../organization/contact_notes_service.dart';
@@ -43,6 +50,7 @@ import '../preferences/theme_service.dart';
 import '../features/settings/app_lock_preferences.dart';
 import '../features/settings/burn_after_read_delay_preferences.dart';
 import '../features/settings/custom_status_preferences.dart';
+import '../features/settings/display_name_preferences.dart';
 import '../features/settings/presence_preferences.dart';
 import '../features/settings/read_receipt_preferences.dart';
 import '../features/settings/link_preview_preferences.dart';
@@ -137,6 +145,10 @@ final customStatusTextProvider =
     storage: ref.watch(customStatusPreferencesStorageProvider),
     statusService: ref.watch(customStatusServiceProvider),
   );
+});
+final localDisplayNameProvider =
+    StateNotifierProvider<DisplayNameController, String>((ref) {
+  return DisplayNameController();
 });
 final appLockSettingsProvider =
     StateNotifierProvider<AppLockSettingsController, AppLockSettings>((ref) {
@@ -360,6 +372,10 @@ final contactExchangeServiceProvider = Provider<ContactExchangeService>((ref) {
   return const ContactExchangeService();
 });
 
+final deviceContactPickerProvider = Provider<DeviceContactPicker>((ref) {
+  return const DeviceContactPicker();
+});
+
 final adbEmulatorBridgeServiceProvider = Provider<AdbEmulatorBridgeService>((ref) {
   return AdbEmulatorBridgeService();
 });
@@ -395,15 +411,51 @@ final mediaCallControllerProvider =
             encodedSignal: encodedSignal,
             targetAddress: targetAddress,
             identity: identity,
-            displayName:
-                ref.read(contactExchangeServiceProvider).defaultDisplayName(
-                      identity,
-                    ),
+            displayName: ref.read(localDisplayNameProvider),
           );
     },
   );
   ref.onDispose(controller.dispose);
   return controller;
+});
+
+final incomingConnectionControllerProvider = StateNotifierProvider<
+    IncomingConnectionController, IncomingConnectionRequest?>((ref) {
+  final player = AudioPlayer(playerId: 'incoming-connection-ringtone');
+  Timer? alertTimer;
+  ref.onDispose(() {
+    alertTimer?.cancel();
+    unawaited(player.dispose());
+  });
+  return IncomingConnectionController(
+    applySignal: (rawSignal, contact) => ref
+        .read(peerSessionControllerProvider.notifier)
+        .applyRemoteSignal(rawSignal, targetContact: contact),
+    startRinging: () async {
+      try {
+        await player.setReleaseMode(ReleaseMode.loop);
+        await player.play(
+          BytesSource(callRingtoneBytes, mimeType: 'audio/wav'),
+          volume: 0.72,
+        );
+      } catch (error) {
+        debugPrint('Incoming connection ringtone failed: $error');
+        unawaited(SystemSound.play(SystemSoundType.alert));
+        alertTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+          unawaited(SystemSound.play(SystemSoundType.alert));
+        });
+      }
+    },
+    stopRinging: () async {
+      alertTimer?.cancel();
+      alertTimer = null;
+      try {
+        await player.stop();
+      } catch (error) {
+        debugPrint('Incoming connection ringtone stop failed: $error');
+      }
+    },
+  );
 });
 
 final peerSessionControllerProvider =
@@ -429,18 +481,24 @@ final peerSessionControllerProvider =
             encodedSignal: encodedSignal,
             targetAddress: targetAddress,
             identity: identity,
-            displayName:
-                ref.read(contactExchangeServiceProvider).defaultDisplayName(
-                      identity,
-                    ),
+            displayName: ref.read(localDisplayNameProvider),
           );
     },
     isBlockedFingerprint: (fingerprint) {
       return ref.read(blockedContactsProvider).contains(fingerprint);
     },
+    resolveLanPeerAddress: (fingerprint) async {
+      try {
+        return await ref.read(discoveryServiceProvider).findPeerAddress(
+              fingerprint,
+            );
+      } on SocketException catch (error) {
+        debugPrint('LAN address lookup failed; trying the saved address: $error');
+        return null;
+      }
+    },
     loadBurnAfterReadDelay: () => ref.read(burnAfterReadDelayProvider),
   );
-  ref.onDispose(controller.dispose);
   return controller;
 });
 
@@ -461,9 +519,12 @@ final contactBookStorageProvider = Provider<ContactBookStorage>((ref) {
 });
 
 final discoveryServiceProvider = Provider<DiscoveryService>((ref) {
-  return DiscoveryService(
-    contactExchangeService: ref.watch(contactExchangeServiceProvider),
+  final service = DiscoveryService(
+    readLocalFingerprint: () =>
+        ref.read(deviceIdentityProvider).asData?.value.fingerprint,
   );
+  ref.onDispose(service.dispose);
+  return service;
 });
 
 final contactBookProvider =

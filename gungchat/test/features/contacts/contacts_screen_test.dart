@@ -12,6 +12,7 @@ import 'package:gungchat/features/contacts/contact_book_controller.dart';
 import 'package:gungchat/features/contacts/contact_book_storage.dart';
 import 'package:gungchat/features/contacts/contact_exchange_service.dart';
 import 'package:gungchat/features/contacts/contacts_screen.dart';
+import 'package:gungchat/features/contacts/device_contact_picker.dart';
 import 'package:gungchat/l10n/app_localizations.dart';
 import 'package:gungchat/models/contact.dart';
 import 'package:gungchat/organization/contact_notes_service.dart';
@@ -20,6 +21,21 @@ import 'package:gungchat/organization/label_service.dart';
 import 'package:gungchat/security/contact_block_service.dart';
 
 class _FakeMessageDatabase extends MessageDatabase {}
+
+class _FakeDeviceContactPicker extends DeviceContactPicker {
+  const _FakeDeviceContactPicker();
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<DeviceContactDetails?> pick() async => const DeviceContactDetails(
+        displayName: 'Tom Jackson',
+        phoneNumber: '+1 555 0100',
+        email: 'tom@example.com',
+        postalAddress: '1 Main St, Springfield',
+      );
+}
 
 class _FakeContactBookStorage extends ContactBookStorage {
   _FakeContactBookStorage(this._contacts);
@@ -226,6 +242,22 @@ Widget _buildApp({required List<Override> overrides}) {
   );
 }
 
+/// Unfolds a contact row, then opens its Manage sheet.
+Future<void> _openManage(WidgetTester tester, String name) async {
+  final row = find.text(name).first;
+  await tester.scrollUntilVisible(
+    row,
+    300,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.tap(row);
+  await tester.pumpAndSettle();
+  final manage = find.text('Manage');
+  await tester.ensureVisible(manage);
+  await tester.tap(manage);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -286,6 +318,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await _openManage(tester, 'Alice');
 
     expect(find.text('Organization'), findsOneWidget);
     expect(find.text('No labels created yet.'), findsOneWidget);
@@ -370,6 +403,289 @@ void main() {
     expect(find.text('Scan QR and Connect'), findsOneWidget);
     expect(find.text('Import Contact'), findsNothing);
     expect(find.text('Nearby Peers'), findsNothing);
+  });
+
+  testWidgets('a trusted contact can connect without a saved address', (
+    WidgetTester tester,
+  ) async {
+    const contact = Contact(
+      id: '00:11:22:33:44:55:66:77',
+      displayName: 'Saved peer',
+      fingerprint: '00:11:22:33:44:55:66:77',
+      trustLevel: ContactTrustLevel.verified,
+    );
+    await tester.pumpWidget(
+      _buildApp(
+        overrides: [
+          deviceIdentityProvider.overrideWith(
+            (ref) async => DeviceIdentity(
+              publicKey: Uint8List(32),
+              privateKey: Uint8List(32),
+              fingerprint: 'me:01:02:03',
+            ),
+          ),
+          contactExchangeServiceProvider.overrideWith(
+            (ref) => const _FakeContactExchangeService(),
+          ),
+          contactBookProvider.overrideWith(
+            (ref) => ContactBookController(
+              storage: _FakeContactBookStorage([contact]),
+            ),
+          ),
+          blockedContactsProvider.overrideWith(
+            (ref) => ContactBlockController(storage: _FakeContactBlockStore()),
+          ),
+          labelServiceProvider.overrideWith((ref) async => _FakeLabelService()),
+          contactNotesServiceProvider.overrideWith(
+            (ref) async => _FakeContactNotesService(),
+          ),
+          conversationMuteServiceProvider.overrideWith(
+            (ref) async => _FakeConversationMuteService(),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final connect = find.text('Connect');
+    await tester.scrollUntilVisible(
+      connect,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(connect);
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ContactsScreen)),
+    );
+    expect(
+      container.read(pendingPeerConnectIntentProvider)?.fingerprint,
+      contact.fingerprint,
+    );
+  });
+
+  testWidgets('Manage opens a sheet that renames a contact permanently', (
+    WidgetTester tester,
+  ) async {
+    const contact = Contact(
+      id: 'peer-6995',
+      displayName: 'GungChat 6995',
+      fingerprint: 'peer:6995',
+      trustLevel: ContactTrustLevel.verified,
+    );
+    await tester.pumpWidget(
+      _buildApp(
+        overrides: [
+          deviceIdentityProvider.overrideWith(
+            (ref) async => DeviceIdentity(
+              publicKey: Uint8List(32),
+              privateKey: Uint8List(32),
+              fingerprint: 'me:01:02:03',
+            ),
+          ),
+          contactExchangeServiceProvider.overrideWith(
+            (ref) => const _FakeContactExchangeService(),
+          ),
+          contactBookProvider.overrideWith(
+            (ref) => ContactBookController(
+              storage: _FakeContactBookStorage([contact]),
+            ),
+          ),
+          blockedContactsProvider.overrideWith(
+            (ref) => ContactBlockController(storage: _FakeContactBlockStore()),
+          ),
+          labelServiceProvider.overrideWith((ref) async => _FakeLabelService()),
+          contactNotesServiceProvider.overrideWith(
+            (ref) async => _FakeContactNotesService(),
+          ),
+          conversationMuteServiceProvider.overrideWith(
+            (ref) async => _FakeConversationMuteService(),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _openManage(tester, 'GungChat 6995');
+
+    final sheet = find.byType(BottomSheet);
+    expect(sheet, findsOneWidget);
+    await tester.enterText(
+      find.descendant(
+        of: sheet,
+        matching: find.widgetWithText(TextField, 'Contact name'),
+      ),
+      'Tom Jackson',
+    );
+    await tester.tap(
+      find.descendant(of: sheet, matching: find.text('Save name')),
+    );
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ContactsScreen)),
+    );
+    expect(container.read(contactBookProvider).single.displayName, 'Tom Jackson');
+
+    // A reconnect re-sends the peer's own name; the custom name must win.
+    final saved = container
+        .read(contactBookProvider.notifier)
+        .addOrUpdate(contact.copyWith(lastKnownAddress: '192.168.1.30:45454'));
+    expect(saved.displayName, 'Tom Jackson');
+    expect(container.read(contactBookProvider).single.displayName, 'Tom Jackson');
+  });
+
+  testWidgets('my display name is saved and contacts sort by most contacted', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    const alice = Contact(
+      id: 'alice',
+      displayName: 'Alice',
+      fingerprint: 'alice:01',
+      trustLevel: ContactTrustLevel.verified,
+    );
+    const bob = Contact(
+      id: 'bob',
+      displayName: 'Bob',
+      fingerprint: 'bob:01',
+      trustLevel: ContactTrustLevel.verified,
+    );
+    await tester.pumpWidget(
+      _buildApp(
+        overrides: [
+          deviceIdentityProvider.overrideWith(
+            (ref) async => DeviceIdentity(
+              publicKey: Uint8List(32),
+              privateKey: Uint8List(32),
+              fingerprint: 'me:01:02:03',
+            ),
+          ),
+          contactExchangeServiceProvider.overrideWith(
+            (ref) => const _FakeContactExchangeService(),
+          ),
+          contactBookProvider.overrideWith(
+            (ref) => ContactBookController(
+              storage: _FakeContactBookStorage([alice, bob]),
+            ),
+          ),
+          blockedContactsProvider.overrideWith(
+            (ref) => ContactBlockController(storage: _FakeContactBlockStore()),
+          ),
+          labelServiceProvider.overrideWith((ref) async => _FakeLabelService()),
+          contactNotesServiceProvider.overrideWith(
+            (ref) async => _FakeContactNotesService(),
+          ),
+          conversationMuteServiceProvider.overrideWith(
+            (ref) async => _FakeConversationMuteService(),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('my-display-name-field')),
+      'Gung Wang',
+    );
+    await tester.tap(find.text('Save name'));
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ContactsScreen)),
+    );
+    expect(container.read(localDisplayNameProvider), 'Gung Wang');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('settings.localDisplayName'), 'Gung Wang');
+
+    final book = container.read(contactBookProvider.notifier);
+    book.recordContact('bob:01');
+    book.recordContact('bob:01');
+    book.recordContact('alice:01');
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(contactBookProvider).map((c) => c.displayName),
+      ['Bob', 'Alice'],
+    );
+    expect(
+      tester.getTopLeft(find.text('Bob')).dy,
+      lessThan(tester.getTopLeft(find.text('Alice')).dy),
+    );
+  });
+
+  testWidgets('Manage imports phone, email, and address from phone contacts', (
+    WidgetTester tester,
+  ) async {
+    const contact = Contact(
+      id: 'peer-6995',
+      displayName: 'GungChat 6995',
+      fingerprint: 'peer:6995',
+      trustLevel: ContactTrustLevel.verified,
+    );
+    await tester.pumpWidget(
+      _buildApp(
+        overrides: [
+          deviceIdentityProvider.overrideWith(
+            (ref) async => DeviceIdentity(
+              publicKey: Uint8List(32),
+              privateKey: Uint8List(32),
+              fingerprint: 'me:01:02:03',
+            ),
+          ),
+          contactExchangeServiceProvider.overrideWith(
+            (ref) => const _FakeContactExchangeService(),
+          ),
+          deviceContactPickerProvider.overrideWith(
+            (ref) => const _FakeDeviceContactPicker(),
+          ),
+          contactBookProvider.overrideWith(
+            (ref) => ContactBookController(
+              storage: _FakeContactBookStorage([contact]),
+            ),
+          ),
+          blockedContactsProvider.overrideWith(
+            (ref) => ContactBlockController(storage: _FakeContactBlockStore()),
+          ),
+          labelServiceProvider.overrideWith((ref) async => _FakeLabelService()),
+          contactNotesServiceProvider.overrideWith(
+            (ref) async => _FakeContactNotesService(),
+          ),
+          conversationMuteServiceProvider.overrideWith(
+            (ref) async => _FakeConversationMuteService(),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _openManage(tester, 'GungChat 6995');
+
+    final importButton = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byKey(const ValueKey('import-phone-contact')),
+    );
+    await tester.ensureVisible(importButton);
+    await tester.tap(importButton);
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ContactsScreen)),
+    );
+    final saved = container.read(contactBookProvider).single;
+    expect(saved.displayName, 'Tom Jackson');
+    expect(saved.phoneNumber, '+1 555 0100');
+    expect(saved.email, 'tom@example.com');
+    expect(saved.postalAddress, '1 Main St, Springfield');
+
+    // A later reconnect from the peer must keep the locally attached details.
+    final reconnected = container
+        .read(contactBookProvider.notifier)
+        .addOrUpdate(contact.copyWith(lastKnownAddress: '192.168.1.30:45454'));
+    expect(reconnected.displayName, 'Tom Jackson');
+    expect(reconnected.phoneNumber, '+1 555 0100');
+    expect(reconnected.postalAddress, '1 Main St, Springfield');
   });
 
   testWidgets('contacts screen disables local scanning on Windows', (

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,8 +8,11 @@ import '../core/accessibility/a11y_helper.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n.dart';
 import '../core/networking/signaling_service.dart';
+import '../core/networking/webrtc_manager.dart';
 import '../features/chat/chat_screen.dart';
+import '../features/chat/incoming_connection_overlay.dart';
 import '../features/chat/lan_signaling_service.dart';
+import '../features/chat/peer_session_controller.dart';
 import '../features/chat/pending_peer_input.dart';
 import '../features/chat/video_call_overlay.dart';
 import '../features/contacts/contacts_screen.dart';
@@ -45,11 +49,15 @@ class _AppShellState extends ConsumerState<AppShell>
     _deepLinkSubscription =
         ref.read(appLinksProvider).uriLinkStream.listen(_handleIncomingUri);
     unawaited(_startLanSignaling());
+    unawaited(_startLanDiscovery());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     ref.read(appLifecycleStateProvider.notifier).state = state;
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_startLanDiscovery());
+    }
     final appLockSettings = ref.read(appLockSettingsProvider);
     if (!appLockSettings.enabled) {
       return;
@@ -100,6 +108,14 @@ class _AppShellState extends ConsumerState<AppShell>
     );
   }
 
+  Future<void> _startLanDiscovery() async {
+    try {
+      await ref.read(discoveryServiceProvider).ensureListening();
+    } on SocketException catch (error) {
+      debugPrint('Could not start LAN discovery: $error');
+    }
+  }
+
   Future<void> _handleIncomingLanSignal(LanReceivedSignal incomingSignal) async {
     Contact? contact;
 
@@ -114,7 +130,7 @@ class _AppShellState extends ConsumerState<AppShell>
         ).copyWith(
               lastSeenAt: DateTime.now(),
             );
-        ref.read(contactBookProvider.notifier).addOrUpdate(contact);
+        contact = ref.read(contactBookProvider.notifier).addOrUpdate(contact);
       } on FormatException {
         contact = null;
       }
@@ -142,10 +158,42 @@ class _AppShellState extends ConsumerState<AppShell>
       return;
     }
 
+    final incomingConnection =
+        ref.read(incomingConnectionControllerProvider.notifier);
+    if (signalingEnvelope.type == SignalingEnvelopeType.offer &&
+        contact != null &&
+        _shouldRingForOffer(contact)) {
+      incomingConnection.receiveOffer(
+        contact: contact,
+        envelope: signalingEnvelope,
+        rawSignal: incomingSignal.signal,
+      );
+      return;
+    }
+    if (signalingEnvelope.type == SignalingEnvelopeType.iceCandidate &&
+        incomingConnection.bufferIce(signalingEnvelope, incomingSignal.signal)) {
+      return;
+    }
+
     await ref.read(peerSessionControllerProvider.notifier).applyRemoteSignal(
           incomingSignal.signal,
           targetContact: contact ?? ref.read(selectedContactProvider),
         );
+  }
+
+  /// Offers ring like a phone call unless we are already talking to (or
+  /// dialing) the same contact, in which case they are answered directly.
+  bool _shouldRingForOffer(Contact contact) {
+    if (ref.read(blockedContactsProvider).contains(contact.fingerprint)) {
+      return false;
+    }
+    final session = ref.read(peerSessionControllerProvider);
+    final sameContact = session.expectedRemoteFingerprint == contact.fingerprint ||
+        session.remoteFingerprint == contact.fingerprint;
+    final alreadyEngaged = session.connectionState == WebRtcSessionState.open ||
+        (session.connectionState == WebRtcSessionState.connecting &&
+            session.role == PeerSessionRole.initiator);
+    return !(sameContact && alreadyEngaged);
   }
 
   Future<void> _ensureUnlocked({bool force = false}) async {
@@ -337,7 +385,20 @@ class _AppShellState extends ConsumerState<AppShell>
     final savedContacts = ref.watch(contactBookProvider);
     final selectedContact = ref.watch(selectedContactProvider);
     final mediaCall = ref.watch(mediaCallControllerProvider);
+    final incomingConnection = ref.watch(incomingConnectionControllerProvider);
+    final isCompactHeight = MediaQuery.sizeOf(context).height < 760;
     final shortcuts = ref.watch(keyboardShortcutServiceProvider).shortcuts;
+
+    ref.listen<PeerSessionState>(peerSessionControllerProvider,
+        (previous, next) {
+      final opened = next.connectionState == WebRtcSessionState.open &&
+          previous?.connectionState != WebRtcSessionState.open;
+      final fingerprint =
+          next.remoteFingerprint ?? next.expectedRemoteFingerprint;
+      if (opened && fingerprint != null) {
+        ref.read(contactBookProvider.notifier).recordContact(fingerprint);
+      }
+    });
 
     ref.listen<AppLockSettings>(appLockSettingsProvider, (previous, next) {
       if (!next.enabled) {
@@ -439,6 +500,10 @@ class _AppShellState extends ConsumerState<AppShell>
               Scaffold(
                 body: IndexedStack(index: selectedIndex, children: _screens),
                 bottomNavigationBar: NavigationBar(
+                  height: isCompactHeight ? 60 : null,
+                  labelBehavior: isCompactHeight
+                      ? NavigationDestinationLabelBehavior.onlyShowSelected
+                      : null,
                   selectedIndex: selectedIndex,
                   onDestinationSelected: _selectTab,
                   destinations: [
@@ -461,6 +526,10 @@ class _AppShellState extends ConsumerState<AppShell>
                 ),
               ),
               if (mediaCall.hasOverlay) const Positioned.fill(child: VideoCallOverlay()),
+              if (incomingConnection != null && !mediaCall.hasOverlay)
+                Positioned.fill(
+                  child: IncomingConnectionOverlay(request: incomingConnection),
+                ),
               if (appLockSettings.enabled && (_isAppLocked || _isUnlocking))
                 Positioned.fill(
                   child: _AppLockOverlay(

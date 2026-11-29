@@ -1,9 +1,11 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gungchat/core/encryption/key_manager.dart';
 import 'package:gungchat/features/chat/lan_signaling_service.dart';
 import 'package:gungchat/features/contacts/contact_exchange_service.dart';
+import 'package:gungchat/features/contacts/discovery_service.dart';
 
 class _FakeContactExchangeService extends ContactExchangeService {
   const _FakeContactExchangeService(this._port);
@@ -98,5 +100,32 @@ void main() {
     );
 
     await receivedSignal;
+  });
+
+  test('discovers the saved peer at its current LAN endpoint', () async {
+    const port = 45549;
+    const fingerprint = '00:11:22:33:44:55:66:77';
+    final responder = DiscoveryService(
+      readLocalFingerprint: () => fingerprint,
+      port: port,
+    );
+    final lookup = DiscoveryService(
+      readLocalFingerprint: () => null,
+      port: port,
+      lookupAddress: InternetAddress.loopbackIPv4,
+    );
+    addTearDown(responder.dispose);
+    addTearDown(lookup.dispose);
+
+    await responder.ensureListening();
+
+    expect(await lookup.findPeerAddress(fingerprint), '127.0.0.1:$port');
+    expect(
+      await lookup.findPeerAddress(
+        '00:11:22:33:44:55:66:88',
+        timeout: const Duration(milliseconds: 100),
+      ),
+      isNull,
+    );
   });
 }

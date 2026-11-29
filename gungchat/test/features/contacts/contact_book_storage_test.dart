@@ -18,6 +18,10 @@ void main() {
         trustLevel: ContactTrustLevel.verified,
         isLanDiscovered: true,
         note: 'LAN peer',
+        hasCustomName: true,
+        phoneNumber: '+1 555 0100',
+        postalAddress: '1 Main St',
+        contactCount: 7,
       ),
     ];
 
@@ -32,5 +36,9 @@ void main() {
     expect(restored.first.trustLevel, ContactTrustLevel.verified);
     expect(restored.first.isLanDiscovered, isTrue);
     expect(restored.first.note, 'LAN peer');
+    expect(restored.first.hasCustomName, isTrue);
+    expect(restored.first.phoneNumber, '+1 555 0100');
+    expect(restored.first.postalAddress, '1 Main St');
+    expect(restored.first.contactCount, 7);
   });
 }

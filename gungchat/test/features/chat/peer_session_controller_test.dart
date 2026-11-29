@@ -3,12 +3,16 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gungchat/app/providers.dart';
 import 'package:gungchat/core/encryption/crypto_service.dart';
 import 'package:gungchat/core/encryption/key_manager.dart';
 import 'package:gungchat/core/networking/ice_manager.dart';
 import 'package:gungchat/core/networking/signaling_service.dart';
 import 'package:gungchat/core/networking/webrtc_manager.dart';
+import 'package:gungchat/features/chat/lan_signaling_service.dart';
 import 'package:gungchat/features/chat/presence_status.dart';
 import 'package:gungchat/features/chat/peer_session_controller.dart';
 import 'package:gungchat/features/chat/reaction_service.dart';
@@ -17,8 +21,10 @@ import 'package:gungchat/features/chat/attachment_message_service.dart';
 import 'package:gungchat/features/chat/message_service.dart';
 import 'package:gungchat/features/contacts/contact_exchange_service.dart';
 import 'package:gungchat/features/contacts/discovery_service.dart';
+import 'package:gungchat/models/contact.dart';
 import 'package:gungchat/models/message.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' hide MessageType;
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('PeerTransportEnvelope', () {
@@ -220,6 +226,89 @@ void main() {
   });
 
   group('PeerSessionController', () {
+    test('reconnects a saved peer at its new LAN address after disconnect', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      FlutterSecureStorage.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({});
+      final cryptoService = CryptoService();
+      final remoteIdentity = await _buildIdentity(cryptoService);
+      final peer = Contact(
+        id: remoteIdentity.fingerprint,
+        displayName: 'Saved peer',
+        fingerprint: remoteIdentity.fingerprint,
+        lastKnownAddress: '192.168.1.20:45454',
+        trustLevel: ContactTrustLevel.verified,
+      );
+      final webRtcManager = _FakeWebRtcManager();
+      final discovery = _ReconnectDiscoveryService();
+      final lan = _RecordingLanSignalingService();
+      final container = ProviderContainer(
+        overrides: [
+          webRtcManagerProvider.overrideWithValue(webRtcManager),
+          discoveryServiceProvider.overrideWithValue(discovery),
+          lanSignalingServiceProvider.overrideWithValue(lan),
+          messageServiceProvider.overrideWith(
+            (ref) async => _FakeMessageService(cryptoService: cryptoService),
+          ),
+        ],
+      );
+      addTearDown(webRtcManager.dispose);
+      addTearDown(lan.dispose);
+      addTearDown(container.dispose);
+      final controller = container.read(peerSessionControllerProvider.notifier);
+      PeerSessionState session() => container.read(peerSessionControllerProvider);
+
+      Future<void> answerWith(DeviceIdentity identity, Contact contact) async {
+        final answer = SignalingEnvelope(
+          type: SignalingEnvelopeType.answer,
+          sessionId: session().sessionId!,
+          payload: {
+            'description': RTCSessionDescription('answer-sdp', 'answer').toMap(),
+            'identity': {
+              'publicKey': base64Encode(identity.publicKey),
+              'fingerprint': identity.fingerprint,
+            },
+          },
+          sentAt: DateTime.now(),
+        );
+        await controller.applyRemoteSignal(
+          const ManualSignalingService().encode(answer),
+          targetContact: contact,
+        );
+      }
+
+      await controller.startOffer(targetContact: peer);
+      expect(await lan.nextTarget, peer.lastKnownAddress);
+      await answerWith(remoteIdentity, peer);
+      webRtcManager.emitState(WebRtcSessionState.open);
+      await Future<void>.delayed(Duration.zero);
+      expect(session().isTransportReady, isTrue);
+      final firstSessionId = session().sessionId;
+      webRtcManager.emitState(WebRtcSessionState.disconnected);
+      await Future<void>.delayed(Duration.zero);
+      discovery.currentAddress = '192.168.1.42:45454';
+
+      await controller.startOffer(targetContact: peer);
+
+      expect(await lan.nextTarget, discovery.currentAddress);
+      expect(session().sessionId, isNot(firstSessionId));
+
+      final otherIdentity = await _buildIdentity(cryptoService);
+      await answerWith(
+        otherIdentity,
+        peer.copyWith(fingerprint: otherIdentity.fingerprint),
+      );
+      expect(session().lastError, contains('does not match the selected contact'));
+      expect(session().hasSharedSecret, isFalse);
+      expect(session().expectedRemoteFingerprint, peer.fingerprint);
+
+      await answerWith(remoteIdentity, peer);
+      webRtcManager.emitState(WebRtcSessionState.open);
+      await Future<void>.delayed(Duration.zero);
+      expect(session().targetAddress, discovery.currentAddress);
+      expect(session().isTransportReady, isTrue);
+    });
+
     test('sends hello automatically when QR-initiated session opens', () async {
       final cryptoService = CryptoService();
       final localIdentity = await _buildIdentity(cryptoService);
@@ -347,6 +436,39 @@ void main() {
       },
     );
   });
+}
+
+class _ReconnectDiscoveryService extends DiscoveryService {
+  _ReconnectDiscoveryService() : super(readLocalFingerprint: () => null);
+
+  String? currentAddress;
+
+  @override
+  Future<String?> findPeerAddress(
+    String fingerprint, {
+    Duration timeout = const Duration(seconds: 1),
+  }) async => currentAddress;
+}
+
+class _RecordingLanSignalingService extends LanSignalingService {
+  Completer<String> _target = Completer<String>();
+
+  Future<String> get nextTarget async {
+    final target = await _target.future.timeout(const Duration(seconds: 2));
+    _target = Completer<String>();
+    return target;
+  }
+
+  @override
+  Future<void> sendSignal({
+    required String encodedSignal,
+    required String targetAddress,
+    required DeviceIdentity identity,
+    String? displayName,
+    Duration timeout = const Duration(seconds: 4),
+  }) async {
+    _target.complete(targetAddress);
+  }
 }
 
 Future<DeviceIdentity> _buildIdentity(CryptoService cryptoService) async {

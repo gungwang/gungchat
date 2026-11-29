@@ -76,6 +76,8 @@ Output:
 - Chat screen was simplified for Windows and desktop use, with details moved behind a secondary UI surface.
 - LAN signaling was added so QR/contact handoff can trigger real peer signaling instead of manual copy-paste only.
 - Contact import now prefers usable private LAN addresses over poor Windows virtual adapter addresses.
+- Saved, trusted chat contacts can reconnect without a new QR scan. Connect looks up the peer's current LAN address by fingerprint and falls back to the saved address if discovery is unavailable. The secure session still checks the saved fingerprint.
+- LAN reconnection requires both devices to be running GungChat on the same local network. Recovering a changed address requires UDP discovery on port `45454` on both devices; this does not add internet or background calling.
 - An emulator-specific ADB bridge was added for Android emulator guest addresses such as `10.0.2.x`.
 - Android version was updated to `2.0.3+3` and Windows installer naming now follows the app version.
 - Root GitHub docs were refreshed for English and Chinese readers.
@@ -102,6 +104,7 @@ The highest-value contributions right now are:
 2. Verify Windows desktop launch with `flutter run -d windows`.
 3. Verify installer generation with `installer/gungchat.iss`.
 4. If you have macOS, attempt `flutter build ios` and test on real hardware.
+5. To verify trusted reconnect, pair two devices once, disconnect, then let one device obtain a different IP on the same LAN. Reopen GungChat on both and tap **Connect** on the saved contact. Check that the secure channel opens and messages work without another QR scan or code exchange.
 
 ## Related Docs
 
