@@ -1693,6 +1693,12 @@ abstract class AppLocalizations {
   /// **'Gallery'**
   String get attachmentMenuGallery;
 
+  /// No description provided for @attachmentMenuSharedMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared media'**
+  String get attachmentMenuSharedMedia;
+
   /// No description provided for @attachmentMenuFiles.
   ///
   /// In en, this message translates to:
@@ -1968,6 +1974,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The original message is no longer available.'**
   String get messageBubbleOriginalMessageGone;
+
+  /// No description provided for @incomingConnectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming connection'**
+  String get incomingConnectionTitle;
+
+  /// No description provided for @incomingConnectionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to connect with you'**
+  String incomingConnectionMessage(Object name);
+
+  /// No description provided for @incomingConnectionAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get incomingConnectionAccept;
+
+  /// No description provided for @incomingConnectionDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get incomingConnectionDecline;
 }
 
 class _AppLocalizationsDelegate

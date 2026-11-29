@@ -230,8 +230,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
-  Future<void> _pickFilesAndSend({required Message? replyingToMessage}) async {
-    final result = await FilePicker.platform.pickFiles(allowMultiple: true);
+  Future<void> _pickFilesAndSend({
+    required Message? replyingToMessage,
+    FileType type = FileType.any,
+  }) async {
+    final result = await FilePicker.platform.pickFiles(
+      type: type,
+      allowMultiple: true,
+    );
     if (result == null || result.files.isEmpty) {
       return;
     }
@@ -639,18 +645,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         _messagesScrollController.jumpTo(position.maxScrollExtent);
         return;
       }
-      // Only auto-scroll if the user is already near the bottom, so we don't
-      // yank them away from scroll-back history.
-      final distanceFromBottom = position.maxScrollExtent - position.pixels;
-      if (distanceFromBottom <= 200) {
-        unawaited(
-          _messagesScrollController.animateTo(
-            position.maxScrollExtent,
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOut,
-          ),
-        );
-      }
+      unawaited(
+        _messagesScrollController.animateTo(
+          position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        ),
+      );
     });
   }
 
@@ -1454,6 +1455,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
 
     final theme = Theme.of(context);
+    final isCompact = MediaQuery.sizeOf(context).height < 760;
     final identityAsync = ref.watch(deviceIdentityProvider);
     final localUserId = identityAsync.asData?.value.fingerprint;
     final voiceMessageService = ref.watch(voiceMessageServiceProvider);
@@ -1645,7 +1647,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                padding: isCompact
+                    ? const EdgeInsets.fromLTRB(12, 4, 8, 2)
+                    : const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: Row(
                   children: [
                     Expanded(
@@ -1656,7 +1660,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             conversationTitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.headlineSmall,
+                            style: isCompact
+                                ? theme.textTheme.titleMedium
+                                : theme.textTheme.headlineSmall,
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -1670,10 +1676,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    _StateChip(state: peerSession),
-                    const SizedBox(width: 8),
+                    SizedBox(width: isCompact ? 4 : 12),
+                    _StateChip(state: peerSession, compact: isCompact),
+                    SizedBox(width: isCompact ? 2 : 8),
                     IconButton.filled(
+                      visualDensity: isCompact ? VisualDensity.compact : null,
                       tooltip: videoCallTooltip,
                       onPressed: canStartVideoCall
                           ? () async {
@@ -1688,8 +1695,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           : null,
                       icon: const Icon(Icons.videocam_rounded),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: isCompact ? 2 : 8),
                     IconButton.filledTonal(
+                      visualDensity: isCompact ? VisualDensity.compact : null,
                       tooltip: l10n.connectionDetailsTooltip,
                       onPressed: showSessionDetails,
                       icon: const Icon(Icons.tune_outlined),
@@ -1699,11 +1707,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: EdgeInsets.symmetric(horizontal: isCompact ? 6 : 16),
                   child: Card(
                     margin: EdgeInsets.zero,
                     child: Padding(
-                      padding: const EdgeInsets.all(12),
+                      padding: EdgeInsets.all(isCompact ? 4 : 12),
                       child: messagesAsync.when(
                     data: (messages) {
                       _maybeAutoScrollToLatest(
@@ -1772,14 +1780,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                padding: isCompact
+                    ? const EdgeInsets.fromLTRB(6, 4, 6, 4)
+                    : const EdgeInsets.fromLTRB(16, 10, 16, 16),
                 child: Card(
                   margin: EdgeInsets.zero,
                   child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.all(isCompact ? 6 : 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (!isCompact)
                     Text(
                       canSendSecure
                           ? '${l10n.conversationLabel}: ${peerSession.remoteFingerprint ?? activeConversationId}'
@@ -1925,11 +1936,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 12),
+                    SizedBox(height: isCompact ? 0 : 12),
                     TextField(
                       focusNode: composerFocusNode,
                       controller: _composerController,
-                      maxLines: 3,
+                      maxLines: isCompact ? 2 : 3,
                       minLines: 1,
                       enabled: composerEnabled,
                       onChanged: (value) {
@@ -1968,6 +1979,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                 : isConversationBlocked
                                     ? l10n.composerBlockedHint
                                     : l10n.composerHelpHint,
+                        isDense: isCompact,
                         border: const OutlineInputBorder(),
                       ),
                     ),
@@ -2016,6 +2028,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           onSelected: (action) {
                             switch (action) {
                               case _ChatAttachmentAction.gallery:
+                                if (canSendSecure && !isConversationBlocked) {
+                                  _pickFilesAndSend(
+                                    replyingToMessage: replyingToMessage,
+                                    type: FileType.image,
+                                  );
+                                }
+                              case _ChatAttachmentAction.sharedMedia:
                                 _openMediaGallery(
                                   conversationId: activeConversationId,
                                   title: conversationTitle,
@@ -2049,9 +2068,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           itemBuilder: (context) => [
                             PopupMenuItem(
                               value: _ChatAttachmentAction.gallery,
+                              enabled: canSendSecure && !isConversationBlocked,
                               child: ListTile(
                                 leading: const Icon(Icons.photo_library_outlined),
                                 title: Text(l10n.attachmentMenuGallery),
+                              ),
+                            ),
+                            PopupMenuItem(
+                              value: _ChatAttachmentAction.sharedMedia,
+                              child: ListTile(
+                                leading: const Icon(Icons.perm_media_outlined),
+                                title: Text(l10n.attachmentMenuSharedMedia),
                               ),
                             ),
                             PopupMenuItem(
@@ -2171,7 +2198,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: isCompact ? 0 : 6),
                     Row(
                       children: [
                         Expanded(
@@ -2181,6 +2208,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           ),
                         ),
                         Switch.adaptive(
+                          materialTapTargetSize: isCompact
+                              ? MaterialTapTargetSize.shrinkWrap
+                              : null,
                           value: _burnAfterRead,
                           onChanged: editingMessage != null || isRecordingVoice
                               ? null
@@ -2246,6 +2276,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
 enum _ChatAttachmentAction {
   gallery,
+  sharedMedia,
   files,
   location,
   contact,
@@ -2758,9 +2789,10 @@ class _HistoryTile extends StatelessWidget {
 }
 
 class _StateChip extends StatelessWidget {
-  const _StateChip({required this.state});
+  const _StateChip({required this.state, this.compact = false});
 
   final PeerSessionState state;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -2796,6 +2828,12 @@ class _StateChip extends StatelessWidget {
     return Chip(
       label: Text(label),
       backgroundColor: backgroundColor,
+      visualDensity: compact ? VisualDensity.compact : null,
+      materialTapTargetSize:
+          compact ? MaterialTapTargetSize.shrinkWrap : null,
+      labelPadding:
+          compact ? const EdgeInsets.symmetric(horizontal: 2) : null,
+      labelStyle: compact ? Theme.of(context).textTheme.labelSmall : null,
     );
   }
 }

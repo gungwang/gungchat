@@ -842,6 +842,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get attachmentMenuGallery => '图库';
 
   @override
+  String get attachmentMenuSharedMedia => '共享媒体';
+
+  @override
   String get attachmentMenuFiles => '文件';
 
   @override
@@ -980,6 +983,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get messageBubbleOriginalMessageGone => '原消息已不可用。';
+
+  @override
+  String get incomingConnectionTitle => '来电连接';
+
+  @override
+  String incomingConnectionMessage(Object name) {
+    return '$name 请求与你连接';
+  }
+
+  @override
+  String get incomingConnectionAccept => '接受';
+
+  @override
+  String get incomingConnectionDecline => '拒绝';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -1821,6 +1838,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get attachmentMenuGallery => '圖庫';
 
   @override
+  String get attachmentMenuSharedMedia => '共享媒體';
+
+  @override
   String get attachmentMenuFiles => '檔案';
 
   @override
@@ -1959,4 +1979,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get messageBubbleOriginalMessageGone => '原訊息已不可用。';
+
+  @override
+  String get incomingConnectionTitle => '來電連線';
+
+  @override
+  String incomingConnectionMessage(Object name) {
+    return '$name 請求與你連線';
+  }
+
+  @override
+  String get incomingConnectionAccept => '接受';
+
+  @override
+  String get incomingConnectionDecline => '拒絕';
 }

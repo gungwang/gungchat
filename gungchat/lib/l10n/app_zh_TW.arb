@@ -276,6 +276,7 @@
   "composerTypingStatus": "{name} 正在輸入...",
   "@composerTypingStatus": { "placeholders": { "name": {} } },
   "attachmentMenuGallery": "圖庫",
+  "attachmentMenuSharedMedia": "共享媒體",
   "attachmentMenuFiles": "檔案",
   "attachmentMenuLocation": "位置",
   "attachmentMenuContact": "聯絡人",
@@ -324,5 +325,9 @@
   "messageBubbleErasePermanentlyBody": "將完全刪除該訊息記錄，而不會顯示已刪除佔位符。",
   "messageBubbleEraseLabel": "抹除",
   "messageBubbleDeleteLabel": "刪除",
-  "messageBubbleOriginalMessageGone": "原訊息已不可用。"
+  "messageBubbleOriginalMessageGone": "原訊息已不可用。",
+  "incomingConnectionTitle": "來電連線",
+  "incomingConnectionMessage": "{name} 請求與你連線",
+  "incomingConnectionAccept": "接受",
+  "incomingConnectionDecline": "拒絕"
 }

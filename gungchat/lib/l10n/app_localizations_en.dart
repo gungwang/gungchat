@@ -877,6 +877,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attachmentMenuGallery => 'Gallery';
 
   @override
+  String get attachmentMenuSharedMedia => 'Shared media';
+
+  @override
   String get attachmentMenuFiles => 'Files';
 
   @override
@@ -1020,4 +1023,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get messageBubbleOriginalMessageGone =>
       'The original message is no longer available.';
+
+  @override
+  String get incomingConnectionTitle => 'Incoming connection';
+
+  @override
+  String incomingConnectionMessage(Object name) {
+    return '$name wants to connect with you';
+  }
+
+  @override
+  String get incomingConnectionAccept => 'Accept';
+
+  @override
+  String get incomingConnectionDecline => 'Decline';
 }

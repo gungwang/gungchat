@@ -20,7 +20,7 @@ typedef DispatchMediaCallSignal = Future<void> Function({
 });
 
 const Object _sentinel = Object();
-final Uint8List _ringtoneBytes = _buildRingtoneBytes();
+final Uint8List callRingtoneBytes = _buildRingtoneBytes();
 
 @immutable
 class MediaCallState {
@@ -973,7 +973,7 @@ class MediaCallController extends StateNotifier<MediaCallState> {
     try {
       await _ringtonePlayer.setReleaseMode(ReleaseMode.loop);
       await _ringtonePlayer.play(
-        BytesSource(_ringtoneBytes, mimeType: 'audio/wav'),
+        BytesSource(callRingtoneBytes, mimeType: 'audio/wav'),
         volume: 0.72,
       );
     } catch (error, stackTrace) {

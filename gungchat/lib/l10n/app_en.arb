@@ -278,6 +278,8 @@
   "@composerTypingStatus": { "placeholders": { "name": {} } },
 
   "attachmentMenuGallery": "Gallery",
+
+  "attachmentMenuSharedMedia": "Shared media",
   "attachmentMenuFiles": "Files",
   "attachmentMenuLocation": "Location",
   "attachmentMenuContact": "Contact",
@@ -326,5 +328,10 @@
   "messageBubbleErasePermanentlyBody": "This removes the message record instead of showing a deleted placeholder.",
   "messageBubbleEraseLabel": "Erase",
   "messageBubbleDeleteLabel": "Delete",
-  "messageBubbleOriginalMessageGone": "The original message is no longer available."
+  "messageBubbleOriginalMessageGone": "The original message is no longer available.",
+  "incomingConnectionTitle": "Incoming connection",
+  "incomingConnectionMessage": "{name} wants to connect with you",
+  "@incomingConnectionMessage": { "placeholders": { "name": {} } },
+  "incomingConnectionAccept": "Accept",
+  "incomingConnectionDecline": "Decline"
 }

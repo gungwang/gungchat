@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:app_links/app_links.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/chat/chat_export_service.dart';
+import '../features/chat/incoming_connection_controller.dart';
 import '../features/chat/adb_emulator_bridge_service.dart';
 import '../features/chat/attachment_message_service.dart';
 import '../core/encryption/crypto_service.dart';
@@ -406,6 +410,45 @@ final mediaCallControllerProvider =
   );
   ref.onDispose(controller.dispose);
   return controller;
+});
+
+final incomingConnectionControllerProvider = StateNotifierProvider<
+    IncomingConnectionController, IncomingConnectionRequest?>((ref) {
+  final player = AudioPlayer(playerId: 'incoming-connection-ringtone');
+  Timer? alertTimer;
+  ref.onDispose(() {
+    alertTimer?.cancel();
+    unawaited(player.dispose());
+  });
+  return IncomingConnectionController(
+    applySignal: (rawSignal, contact) => ref
+        .read(peerSessionControllerProvider.notifier)
+        .applyRemoteSignal(rawSignal, targetContact: contact),
+    startRinging: () async {
+      try {
+        await player.setReleaseMode(ReleaseMode.loop);
+        await player.play(
+          BytesSource(callRingtoneBytes, mimeType: 'audio/wav'),
+          volume: 0.72,
+        );
+      } catch (error) {
+        debugPrint('Incoming connection ringtone failed: $error');
+        unawaited(SystemSound.play(SystemSoundType.alert));
+        alertTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+          unawaited(SystemSound.play(SystemSoundType.alert));
+        });
+      }
+    },
+    stopRinging: () async {
+      alertTimer?.cancel();
+      alertTimer = null;
+      try {
+        await player.stop();
+      } catch (error) {
+        debugPrint('Incoming connection ringtone stop failed: $error');
+      }
+    },
+  );
 });
 
 final peerSessionControllerProvider =

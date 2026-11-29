@@ -278,6 +278,8 @@
   "@composerTypingStatus": { "placeholders": { "name": {} } },
 
   "attachmentMenuGallery": "Galería",
+
+  "attachmentMenuSharedMedia": "Multimedia compartida",
   "attachmentMenuFiles": "Archivos",
   "attachmentMenuLocation": "Ubicación",
   "attachmentMenuContact": "Contacto",
@@ -326,5 +328,9 @@
   "messageBubbleErasePermanentlyBody": "Esto elimina el registro del mensaje en lugar de mostrar un marcador de eliminado.",
   "messageBubbleEraseLabel": "Borrar",
   "messageBubbleDeleteLabel": "Eliminar",
-  "messageBubbleOriginalMessageGone": "El mensaje original ya no está disponible."
+  "messageBubbleOriginalMessageGone": "El mensaje original ya no está disponible.",
+  "incomingConnectionTitle": "Conexión entrante",
+  "incomingConnectionMessage": "{name} quiere conectarse contigo",
+  "incomingConnectionAccept": "Aceptar",
+  "incomingConnectionDecline": "Rechazar"
 }
