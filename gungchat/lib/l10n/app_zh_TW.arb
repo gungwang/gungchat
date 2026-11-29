@@ -344,5 +344,8 @@
   "incomingConnectionTitle": "來電連線",
   "incomingConnectionMessage": "{name} 請求與你連線",
   "incomingConnectionAccept": "接受",
-  "incomingConnectionDecline": "拒絕"
+  "incomingConnectionDecline": "拒絕",
+  "sendFeedbackTitle": "傳送意見回饋",
+  "sendFeedbackSubtitle": "將建議或問題回報傳送至 {email}",
+  "sendFeedbackUnavailable": "找不到郵件應用程式。請將意見回饋傳送至 {email}"
 }

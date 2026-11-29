@@ -12,6 +12,7 @@ import '../../preferences/notification_prefs_service.dart';
 import '../../preferences/theme_service.dart';
 import '../../templates/quick_reply_service.dart';
 import 'burn_after_read_delay_preferences.dart';
+import 'feedback_launcher.dart';
 import '../chat/presence_status.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -381,6 +382,28 @@ class SettingsScreen extends ConsumerWidget {
               leading: const Icon(Icons.shield_outlined),
               title: Text(l10n.antiSurveillanceGuardTitle),
               subtitle: Text(l10n.antiSurveillanceGuardSubtitle),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.feedback_outlined),
+              title: Text(l10n.sendFeedbackTitle),
+              subtitle: Text(l10n.sendFeedbackSubtitle(feedbackEmailAddress)),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                final opened = await ref.read(feedbackLauncherProvider).open();
+                if (!opened) {
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        l10n.sendFeedbackUnavailable(feedbackEmailAddress),
+                      ),
+                    ),
+                  );
+                }
+              },
             ),
           ),
         ],

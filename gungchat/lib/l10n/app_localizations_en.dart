@@ -1083,4 +1083,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get incomingConnectionDecline => 'Decline';
+
+  @override
+  String get sendFeedbackTitle => 'Send feedback';
+
+  @override
+  String sendFeedbackSubtitle(String email) {
+    return 'Email your suggestions or bug reports to $email';
+  }
+
+  @override
+  String sendFeedbackUnavailable(String email) {
+    return 'No email app found. Please send feedback to $email';
+  }
 }

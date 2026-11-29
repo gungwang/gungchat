@@ -1097,4 +1097,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get incomingConnectionDecline => 'Refuser';
+
+  @override
+  String get sendFeedbackTitle => 'Envoyer des commentaires';
+
+  @override
+  String sendFeedbackSubtitle(String email) {
+    return 'Envoyez vos suggestions ou rapports de bogues à $email';
+  }
+
+  @override
+  String sendFeedbackUnavailable(String email) {
+    return 'Aucune app de messagerie trouvée. Envoyez vos commentaires à $email';
+  }
 }

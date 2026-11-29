@@ -348,5 +348,22 @@
   "incomingConnectionMessage": "{name} wants to connect with you",
   "@incomingConnectionMessage": { "placeholders": { "name": {} } },
   "incomingConnectionAccept": "Accept",
-  "incomingConnectionDecline": "Decline"
+  "incomingConnectionDecline": "Decline",
+  "sendFeedbackTitle": "Send feedback",
+  "sendFeedbackSubtitle": "Email your suggestions or bug reports to {email}",
+  "@sendFeedbackSubtitle": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "sendFeedbackUnavailable": "No email app found. Please send feedback to {email}",
+  "@sendFeedbackUnavailable": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  }
 }
