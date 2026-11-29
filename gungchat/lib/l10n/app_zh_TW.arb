@@ -24,6 +24,8 @@
   "yourConnectQrTitle": "你的連線 QR 碼",
   "yourConnectQrHelp": "在另一台裝置上開啟此頁面並掃描此 QR 碼。GungChat 會自動交換身分並透過區域網路連線。",
   "displayNameLabel": "顯示名稱",
+  "displayNameHelp": "連線時向聯絡人顯示的名稱。",
+  "displayNameSavedLabel": "顯示名稱已儲存",
   "contactCardUnavailableLabel": "聯絡人卡片不可用",
   "identityUnavailableLabel": "身分不可用",
   "fingerprintLabel": "指紋",

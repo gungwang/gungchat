@@ -389,6 +389,17 @@ class _AppShellState extends ConsumerState<AppShell>
     final isCompactHeight = MediaQuery.sizeOf(context).height < 760;
     final shortcuts = ref.watch(keyboardShortcutServiceProvider).shortcuts;
 
+    ref.listen<PeerSessionState>(peerSessionControllerProvider,
+        (previous, next) {
+      final opened = next.connectionState == WebRtcSessionState.open &&
+          previous?.connectionState != WebRtcSessionState.open;
+      final fingerprint =
+          next.remoteFingerprint ?? next.expectedRemoteFingerprint;
+      if (opened && fingerprint != null) {
+        ref.read(contactBookProvider.notifier).recordContact(fingerprint);
+      }
+    });
+
     ref.listen<AppLockSettings>(appLockSettingsProvider, (previous, next) {
       if (!next.enabled) {
         ref.read(appLockServiceProvider).clearSession();

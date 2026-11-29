@@ -23,6 +23,7 @@ class Contact {
     this.phoneNumber,
     this.email,
     this.postalAddress,
+    this.contactCount = 0,
   });
 
   final String id;
@@ -42,6 +43,9 @@ class Contact {
   final String? phoneNumber;
   final String? email;
   final String? postalAddress;
+
+  /// How many times a session with this contact has opened; ranks the list.
+  final int contactCount;
 
   /// Replaces all local details; blank values clear the field.
   Contact withDetails({
@@ -64,6 +68,7 @@ class Contact {
       phoneNumber: clean(phoneNumber),
       email: clean(email),
       postalAddress: clean(postalAddress),
+      contactCount: contactCount,
     );
   }
 
@@ -81,6 +86,7 @@ class Contact {
       'phoneNumber': phoneNumber,
       'email': email,
       'postalAddress': postalAddress,
+      'contactCount': contactCount,
     };
   }
 
@@ -102,6 +108,7 @@ class Contact {
       phoneNumber: json['phoneNumber'] as String?,
       email: json['email'] as String?,
       postalAddress: json['postalAddress'] as String?,
+      contactCount: json['contactCount'] as int? ?? 0,
     );
   }
 
@@ -115,6 +122,7 @@ class Contact {
     bool? isLanDiscovered,
     String? note,
     bool? hasCustomName,
+    int? contactCount,
     bool clearLastKnownAddress = false,
     bool clearLastSeenAt = false,
     bool clearNote = false,
@@ -134,6 +142,7 @@ class Contact {
       phoneNumber: phoneNumber,
       email: email,
       postalAddress: postalAddress,
+      contactCount: contactCount ?? this.contactCount,
     );
   }
 }

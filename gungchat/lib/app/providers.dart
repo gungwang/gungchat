@@ -50,6 +50,7 @@ import '../preferences/theme_service.dart';
 import '../features/settings/app_lock_preferences.dart';
 import '../features/settings/burn_after_read_delay_preferences.dart';
 import '../features/settings/custom_status_preferences.dart';
+import '../features/settings/display_name_preferences.dart';
 import '../features/settings/presence_preferences.dart';
 import '../features/settings/read_receipt_preferences.dart';
 import '../features/settings/link_preview_preferences.dart';
@@ -144,6 +145,10 @@ final customStatusTextProvider =
     storage: ref.watch(customStatusPreferencesStorageProvider),
     statusService: ref.watch(customStatusServiceProvider),
   );
+});
+final localDisplayNameProvider =
+    StateNotifierProvider<DisplayNameController, String>((ref) {
+  return DisplayNameController();
 });
 final appLockSettingsProvider =
     StateNotifierProvider<AppLockSettingsController, AppLockSettings>((ref) {
@@ -406,10 +411,7 @@ final mediaCallControllerProvider =
             encodedSignal: encodedSignal,
             targetAddress: targetAddress,
             identity: identity,
-            displayName:
-                ref.read(contactExchangeServiceProvider).defaultDisplayName(
-                      identity,
-                    ),
+            displayName: ref.read(localDisplayNameProvider),
           );
     },
   );
@@ -479,10 +481,7 @@ final peerSessionControllerProvider =
             encodedSignal: encodedSignal,
             targetAddress: targetAddress,
             identity: identity,
-            displayName:
-                ref.read(contactExchangeServiceProvider).defaultDisplayName(
-                      identity,
-                    ),
+            displayName: ref.read(localDisplayNameProvider),
           );
     },
     isBlockedFingerprint: (fingerprint) {

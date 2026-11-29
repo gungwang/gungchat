@@ -24,6 +24,8 @@
   "yourConnectQrTitle": "你的连接二维码",
   "yourConnectQrHelp": "在另一台设备上打开此页面并扫描此二维码。GungChat 将自动交换身份并通过局域网连接。",
   "displayNameLabel": "显示名称",
+  "displayNameHelp": "连接时向联系人显示的名称。",
+  "displayNameSavedLabel": "显示名称已保存",
   "contactCardUnavailableLabel": "联系人卡片不可用",
   "identityUnavailableLabel": "身份不可用",
   "fingerprintLabel": "指纹",

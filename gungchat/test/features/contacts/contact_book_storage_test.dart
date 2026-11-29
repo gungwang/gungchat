@@ -21,6 +21,7 @@ void main() {
         hasCustomName: true,
         phoneNumber: '+1 555 0100',
         postalAddress: '1 Main St',
+        contactCount: 7,
       ),
     ];
 
@@ -38,5 +39,6 @@ void main() {
     expect(restored.first.hasCustomName, isTrue);
     expect(restored.first.phoneNumber, '+1 555 0100');
     expect(restored.first.postalAddress, '1 Main St');
+    expect(restored.first.contactCount, 7);
   });
 }

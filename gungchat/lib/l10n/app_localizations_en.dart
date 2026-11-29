@@ -83,6 +83,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get displayNameLabel => 'Display name';
 
   @override
+  String get displayNameHelp => 'Shown to your contacts when you connect.';
+
+  @override
+  String get displayNameSavedLabel => 'Display name saved';
+
+  @override
   String get contactCardUnavailableLabel => 'Contact card unavailable';
 
   @override

@@ -85,6 +85,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get displayNameLabel => 'Nom affiché';
 
   @override
+  String get displayNameHelp => 'Affiché à vos contacts lors de la connexion.';
+
+  @override
+  String get displayNameSavedLabel => 'Nom affiché enregistré';
+
+  @override
   String get contactCardUnavailableLabel => 'Carte de contact indisponible';
 
   @override

@@ -242,6 +242,22 @@ Widget _buildApp({required List<Override> overrides}) {
   );
 }
 
+/// Unfolds a contact row, then opens its Manage sheet.
+Future<void> _openManage(WidgetTester tester, String name) async {
+  final row = find.text(name).first;
+  await tester.scrollUntilVisible(
+    row,
+    300,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.tap(row);
+  await tester.pumpAndSettle();
+  final manage = find.text('Manage');
+  await tester.ensureVisible(manage);
+  await tester.tap(manage);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -302,6 +318,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await _openManage(tester, 'Alice');
 
     expect(find.text('Organization'), findsOneWidget);
     expect(find.text('No labels created yet.'), findsOneWidget);
@@ -490,14 +507,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final manage = find.text('Manage');
-    await tester.scrollUntilVisible(
-      manage,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(manage);
-    await tester.pumpAndSettle();
+    await _openManage(tester, 'GungChat 6995');
 
     final sheet = find.byType(BottomSheet);
     expect(sheet, findsOneWidget);
@@ -524,6 +534,85 @@ void main() {
         .addOrUpdate(contact.copyWith(lastKnownAddress: '192.168.1.30:45454'));
     expect(saved.displayName, 'Tom Jackson');
     expect(container.read(contactBookProvider).single.displayName, 'Tom Jackson');
+  });
+
+  testWidgets('my display name is saved and contacts sort by most contacted', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    const alice = Contact(
+      id: 'alice',
+      displayName: 'Alice',
+      fingerprint: 'alice:01',
+      trustLevel: ContactTrustLevel.verified,
+    );
+    const bob = Contact(
+      id: 'bob',
+      displayName: 'Bob',
+      fingerprint: 'bob:01',
+      trustLevel: ContactTrustLevel.verified,
+    );
+    await tester.pumpWidget(
+      _buildApp(
+        overrides: [
+          deviceIdentityProvider.overrideWith(
+            (ref) async => DeviceIdentity(
+              publicKey: Uint8List(32),
+              privateKey: Uint8List(32),
+              fingerprint: 'me:01:02:03',
+            ),
+          ),
+          contactExchangeServiceProvider.overrideWith(
+            (ref) => const _FakeContactExchangeService(),
+          ),
+          contactBookProvider.overrideWith(
+            (ref) => ContactBookController(
+              storage: _FakeContactBookStorage([alice, bob]),
+            ),
+          ),
+          blockedContactsProvider.overrideWith(
+            (ref) => ContactBlockController(storage: _FakeContactBlockStore()),
+          ),
+          labelServiceProvider.overrideWith((ref) async => _FakeLabelService()),
+          contactNotesServiceProvider.overrideWith(
+            (ref) async => _FakeContactNotesService(),
+          ),
+          conversationMuteServiceProvider.overrideWith(
+            (ref) async => _FakeConversationMuteService(),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('my-display-name-field')),
+      'Gung Wang',
+    );
+    await tester.tap(find.text('Save name'));
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ContactsScreen)),
+    );
+    expect(container.read(localDisplayNameProvider), 'Gung Wang');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('settings.localDisplayName'), 'Gung Wang');
+
+    final book = container.read(contactBookProvider.notifier);
+    book.recordContact('bob:01');
+    book.recordContact('bob:01');
+    book.recordContact('alice:01');
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(contactBookProvider).map((c) => c.displayName),
+      ['Bob', 'Alice'],
+    );
+    expect(
+      tester.getTopLeft(find.text('Bob')).dy,
+      lessThan(tester.getTopLeft(find.text('Alice')).dy),
+    );
   });
 
   testWidgets('Manage imports phone, email, and address from phone contacts', (
@@ -571,14 +660,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final manage = find.text('Manage');
-    await tester.scrollUntilVisible(
-      manage,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(manage);
-    await tester.pumpAndSettle();
+    await _openManage(tester, 'GungChat 6995');
 
     final importButton = find.descendant(
       of: find.byType(BottomSheet),

@@ -24,6 +24,8 @@
   "yourConnectQrTitle": "Your Connect QR",
   "yourConnectQrHelp": "Open this page on the other device and scan this QR code. GungChat will exchange identities and connect automatically over LAN.",
   "displayNameLabel": "Display name",
+  "displayNameHelp": "Shown to your contacts when you connect.",
+  "displayNameSavedLabel": "Display name saved",
   "contactCardUnavailableLabel": "Contact card unavailable",
   "identityUnavailableLabel": "Identity unavailable",
   "fingerprintLabel": "Fingerprint",

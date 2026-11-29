@@ -247,6 +247,18 @@ abstract class AppLocalizations {
   /// **'Display name'**
   String get displayNameLabel;
 
+  /// No description provided for @displayNameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to your contacts when you connect.'**
+  String get displayNameHelp;
+
+  /// No description provided for @displayNameSavedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name saved'**
+  String get displayNameSavedLabel;
+
   /// No description provided for @contactCardUnavailableLabel.
   ///
   /// In en, this message translates to:

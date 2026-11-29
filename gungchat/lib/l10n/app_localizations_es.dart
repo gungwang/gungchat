@@ -85,6 +85,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get displayNameLabel => 'Nombre visible';
 
   @override
+  String get displayNameHelp => 'Se muestra a tus contactos al conectar.';
+
+  @override
+  String get displayNameSavedLabel => 'Nombre visible guardado';
+
+  @override
   String get contactCardUnavailableLabel => 'Tarjeta de contacto no disponible';
 
   @override

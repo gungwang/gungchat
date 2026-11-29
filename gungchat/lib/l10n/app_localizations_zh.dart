@@ -82,6 +82,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get displayNameLabel => '显示名称';
 
   @override
+  String get displayNameHelp => '连接时向联系人显示的名称。';
+
+  @override
+  String get displayNameSavedLabel => '显示名称已保存';
+
+  @override
   String get contactCardUnavailableLabel => '联系人卡片不可用';
 
   @override
@@ -1114,6 +1120,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get displayNameLabel => '顯示名稱';
+
+  @override
+  String get displayNameHelp => '連線時向聯絡人顯示的名稱。';
+
+  @override
+  String get displayNameSavedLabel => '顯示名稱已儲存';
 
   @override
   String get contactCardUnavailableLabel => '聯絡人卡片不可用';

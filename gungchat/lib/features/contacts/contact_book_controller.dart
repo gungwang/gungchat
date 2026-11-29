@@ -20,12 +20,36 @@ class ContactBookController extends StateNotifier<List<Contact>> {
       return;
     }
 
-    final next = [...contacts]..sort(
-        (left, right) => left.displayName.toLowerCase().compareTo(
-              right.displayName.toLowerCase(),
-            ),
-      );
+    final next = [...contacts]..sort(_byMostContacted);
     state = List<Contact>.unmodifiable(next);
+  }
+
+  /// Most contacted first, then alphabetical — like a phone's favorites.
+  static int _byMostContacted(Contact left, Contact right) {
+    final byCount = right.contactCount.compareTo(left.contactCount);
+    if (byCount != 0) {
+      return byCount;
+    }
+    return left.displayName.toLowerCase().compareTo(
+          right.displayName.toLowerCase(),
+        );
+  }
+
+  /// Counts one more conversation with [fingerprint].
+  void recordContact(String fingerprint) {
+    if (!state.any((contact) => contact.fingerprint == fingerprint)) {
+      return;
+    }
+    _commit([
+      for (final contact in state)
+        if (contact.fingerprint == fingerprint)
+          contact.copyWith(
+            contactCount: contact.contactCount + 1,
+            lastSeenAt: DateTime.now(),
+          )
+        else
+          contact,
+    ]);
   }
 
   /// Saves [contact] and returns the stored version, which keeps any name
@@ -95,11 +119,7 @@ class ContactBookController extends StateNotifier<List<Contact>> {
   }
 
   void _commit(List<Contact> next) {
-    next.sort(
-      (left, right) => left.displayName.toLowerCase().compareTo(
-            right.displayName.toLowerCase(),
-          ),
-    );
+    next.sort(_byMostContacted);
     state = List<Contact>.unmodifiable(next);
     unawaited(_storage.saveContacts(state));
   }
