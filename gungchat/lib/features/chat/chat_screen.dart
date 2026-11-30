@@ -26,6 +26,7 @@ import '../contacts/discovery_service.dart';
 import '../../templates/quick_reply_service.dart';
 import 'pending_peer_input.dart';
 import '../settings/support_prompt.dart';
+import '../settings/support_launcher.dart';
 import 'peer_connect_intent.dart';
 import 'peer_invitation_builder.dart';
 import 'peer_invitation_parser.dart';
@@ -1783,11 +1784,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                       ),
                     ),
-                    Positioned(
-                      right: isCompact ? 10 : 24,
-                      bottom: 8,
-                      child: SupportNudge(isChatActive: peerSession.isTransportReady),
-                    ),
+                    if (supportDonationsEnabled)
+                      Positioned(
+                        right: isCompact ? 10 : 24,
+                        bottom: 8,
+                        child: SupportNudge(isChatActive: peerSession.isTransportReady),
+                      ),
                   ],
                 ),
               ),

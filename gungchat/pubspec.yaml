@@ -1,8 +1,7 @@
 name: gungchat
 description: Privacy-first peer-to-peer encrypted messaging application.
 publish_to: none
-version: 2.0.27
-
+version: 2.1.0+210
 environment:
   sdk: '>=3.4.0 <4.0.0'
   flutter: '>=3.24.0'
@@ -57,3 +56,18 @@ flutter:
   generate: true
   assets:
     - assets/stickers/
+
+# Microsoft Store package. Build with:
+#   dart pub global run msix:create --store --build-windows false
+# identity_name, publisher and publisher_display_name MUST be replaced with the
+# values from Partner Center > Product identity before submitting.
+msix_config:
+  display_name: GungChat
+  publisher_display_name: GungChat
+  identity_name: GungChat.GungChat
+  publisher: CN=00000000-0000-0000-0000-000000000000
+  msix_version: 2.1.0.0
+  logo_path: android\app\src\main\res\mipmap-xxxhdpi\ic_launcher.png
+  languages: en-us, es-es, fr-fr, zh-cn, zh-tw
+  capabilities: internetClient, privateNetworkClientServer, microphone, webcam, location
+  store: true

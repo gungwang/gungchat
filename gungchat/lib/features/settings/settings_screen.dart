@@ -14,6 +14,7 @@ import '../../templates/quick_reply_service.dart';
 import 'burn_after_read_delay_preferences.dart';
 import 'feedback_launcher.dart';
 import 'support_prompt.dart';
+import 'support_launcher.dart' show supportDonationsEnabled;
 import '../chat/presence_status.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -41,20 +42,22 @@ class SettingsScreen extends ConsumerWidget {
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 16),
-          Card(
-            color: Theme.of(context).colorScheme.primaryContainer,
-            child: ListTile(
-              leading: Icon(
-                Icons.favorite,
-                color: Theme.of(context).colorScheme.primary,
+          if (supportDonationsEnabled) ...[
+            Card(
+              color: Theme.of(context).colorScheme.primaryContainer,
+              child: ListTile(
+                leading: Icon(
+                  Icons.favorite,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                title: Text(l10n.supportTitle),
+                subtitle: Text(l10n.supportSubtitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showSupportDialog(context, ref),
               ),
-              title: Text(l10n.supportTitle),
-              subtitle: Text(l10n.supportSubtitle),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => showSupportDialog(context, ref),
             ),
-          ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 12),
+          ],
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
