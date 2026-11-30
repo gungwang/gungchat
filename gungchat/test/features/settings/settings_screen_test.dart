@@ -9,6 +9,7 @@ import 'package:gungchat/app/providers.dart';
 import 'package:gungchat/core/storage/message_db.dart';
 import 'package:gungchat/features/settings/feedback_launcher.dart';
 import 'package:gungchat/features/settings/settings_screen.dart';
+import 'package:gungchat/features/settings/support_launcher.dart';
 import 'package:gungchat/l10n/app_localizations.dart';
 import 'package:gungchat/templates/quick_reply_service.dart';
 
@@ -188,11 +189,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.widgetWithText(TextField, 'Shortcode'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Shortcode'), '/brb');
     await tester.enterText(
       find.widgetWithText(TextField, 'Template text'),
       'Be right back',
     );
+    await tester.ensureVisible(find.text('Save template'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save template'));
     await tester.pumpAndSettle();
 
@@ -297,6 +302,54 @@ void main() {
       findsOneWidget,
     );
   });
+
+  test('support uri points at the PayPal subscription plan', () {
+    final uri = SupportLauncher.buildUri();
+    expect(uri.host, 'www.paypal.com');
+    expect(uri.queryParameters['plan_id'], 'P-65D67159W2526262JNMG2GXQ');
+  });
+
+  testWidgets('support card opens PayPal only after confirming the dialog', (
+    WidgetTester tester,
+  ) async {
+    final launcher = _FakeSupportLauncher();
+
+    await tester.pumpWidget(
+      _buildApp(
+        child: const SettingsScreen(),
+        overrides: <Override>[
+          quickReplyServiceProvider.overrideWith(
+            (ref) => Future<QuickReplyService>.value(_FakeQuickReplyService()),
+          ),
+          supportLauncherProvider.overrideWithValue(launcher),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Support GungChat'), findsOneWidget);
+
+    await tester.tap(find.text('Support GungChat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+    expect(launcher.openCount, 0);
+
+    await tester.tap(find.text('Support GungChat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Subscribe with PayPal'));
+    await tester.pumpAndSettle();
+    expect(launcher.openCount, 1);
+  });
+}
+
+class _FakeSupportLauncher extends SupportLauncher {
+  int openCount = 0;
+
+  @override
+  Future<void> open(BuildContext context) async {
+    openCount++;
+  }
 }
 
 class _FakeFeedbackLauncher extends FeedbackLauncher {

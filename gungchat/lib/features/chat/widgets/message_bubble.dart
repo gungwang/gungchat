@@ -9,6 +9,7 @@ import '../../../core/text/spoiler_renderer.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n.dart';
 import '../reaction_service.dart';
+import '../attachment_viewer_screen.dart';
 import '../link_preview_service.dart';
 import '../sticker_pack.dart';
 import '../../../models/message.dart';
@@ -693,8 +694,9 @@ class _AttachmentTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filePath = attachment.filePath;
+    final Widget tile;
     if (attachment.isImage && filePath != null && filePath.isNotEmpty) {
-      return ClipRRect(
+      tile = ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: Image.file(
           File(filePath),
@@ -704,9 +706,23 @@ class _AttachmentTile extends StatelessWidget {
           errorBuilder: (_, __, ___) => _AttachmentInfoRow(attachment: attachment),
         ),
       );
+    } else {
+      tile = _AttachmentInfoRow(attachment: attachment);
     }
 
-    return _AttachmentInfoRow(attachment: attachment);
+    if (!attachment.hasFilePath) {
+      return tile;
+    }
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          fullscreenDialog: true,
+          builder: (_) => AttachmentViewerScreen(attachment: attachment),
+        ),
+      ),
+      child: tile,
+    );
   }
 }
 
@@ -748,6 +764,10 @@ class _AttachmentInfoRow extends StatelessWidget {
                 ],
               ),
             ),
+            if (attachment.hasFilePath) ...[
+              const SizedBox(width: 8),
+              const Icon(Icons.open_in_full, size: 18),
+            ],
           ],
         ),
       ),

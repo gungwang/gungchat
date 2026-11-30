@@ -1110,4 +1110,49 @@ class AppLocalizationsEs extends AppLocalizations {
   String sendFeedbackUnavailable(String email) {
     return 'No se encontró ninguna app de correo. Envía tus comentarios a $email';
   }
+
+  @override
+  String get supportTitle => 'Apoya GungChat';
+
+  @override
+  String get supportSubtitle =>
+      '¿Te gusta GungChat? Ayuda a mantenerlo gratuito y privado.';
+
+  @override
+  String get supportDialogBody =>
+      'GungChat se desarrolla y mantiene de forma independiente, sin anuncios ni rastreo. Una suscripción mensual de PayPal ayuda a cubrir el desarrollo. Es totalmente opcional, todas las funciones siguen siendo gratuitas y puedes cancelar cuando quieras en PayPal. PayPal gestiona el pago de forma segura dentro de la app.';
+
+  @override
+  String get supportNotNow => 'Ahora no';
+
+  @override
+  String get supportWithPayPal => 'Suscribirse con PayPal';
+
+  @override
+  String get supportOpenFailed =>
+      'No se pudo abrir PayPal. Inténtalo de nuevo más tarde.';
+
+  @override
+  String get supportOpenInBrowser => 'Abrir en el navegador';
+
+  @override
+  String get attachmentSave => 'Guardar en el dispositivo';
+
+  @override
+  String get attachmentOpenWith => 'Abrir con otra app';
+
+  @override
+  String attachmentSaved(String name) {
+    return 'Guardado $name';
+  }
+
+  @override
+  String get attachmentSaveFailed => 'No se pudo guardar el archivo.';
+
+  @override
+  String get attachmentOpenFailed => 'No se pudo abrir el archivo.';
+
+  @override
+  String get attachmentFileMissing =>
+      'Este archivo ya no está disponible en este dispositivo.';
 }

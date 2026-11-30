@@ -2106,6 +2106,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No email app found. Please send feedback to {email}'**
   String sendFeedbackUnavailable(String email);
+
+  /// No description provided for @supportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Support GungChat'**
+  String get supportTitle;
+
+  /// No description provided for @supportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enjoying GungChat? Help keep it free and private.'**
+  String get supportSubtitle;
+
+  /// No description provided for @supportDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'GungChat is built and maintained independently, with no ads and no tracking. A monthly PayPal subscription helps cover development. It is completely optional, every feature stays free, and you can cancel any time in PayPal. Payment is handled securely by PayPal inside the app.'**
+  String get supportDialogBody;
+
+  /// No description provided for @supportNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get supportNotNow;
+
+  /// No description provided for @supportWithPayPal.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe with PayPal'**
+  String get supportWithPayPal;
+
+  /// No description provided for @supportOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open PayPal. Please try again later.'**
+  String get supportOpenFailed;
+
+  /// No description provided for @supportOpenInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get supportOpenInBrowser;
+
+  /// No description provided for @attachmentSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to device'**
+  String get attachmentSave;
+
+  /// No description provided for @attachmentOpenWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Open with another app'**
+  String get attachmentOpenWith;
+
+  /// No description provided for @attachmentSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {name}'**
+  String attachmentSaved(String name);
+
+  /// No description provided for @attachmentSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the file.'**
+  String get attachmentSaveFailed;
+
+  /// No description provided for @attachmentOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the file.'**
+  String get attachmentOpenFailed;
+
+  /// No description provided for @attachmentFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is no longer available on this device.'**
+  String get attachmentFileMissing;
 }
 
 class _AppLocalizationsDelegate
