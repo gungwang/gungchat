@@ -1,5 +1,5 @@
 #define MyAppName "GungChat"
-#define MyAppVersion "2.0.37"
+#define MyAppVersion "2.1.0"
 #define MyAppPublisher "GungChat"
 #define MyAppExeName "gungchat.exe"
 #define MyAppSourceDir "..\build\windows\x64\runner\Release"
