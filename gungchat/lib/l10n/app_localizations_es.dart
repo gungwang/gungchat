@@ -1155,4 +1155,7 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get attachmentFileMissing =>
       'Este archivo ya no está disponible en este dispositivo.';
+
+  @override
+  String get supportNudgeLabel => '¿Te gusta GungChat? Apóyalo';
 }

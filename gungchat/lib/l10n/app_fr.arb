@@ -363,5 +363,6 @@
   "attachmentSaved": "{name} enregistré",
   "attachmentSaveFailed": "Impossible d'enregistrer le fichier.",
   "attachmentOpenFailed": "Impossible d'ouvrir le fichier.",
-  "attachmentFileMissing": "Ce fichier n'est plus disponible sur cet appareil."
+  "attachmentFileMissing": "Ce fichier n'est plus disponible sur cet appareil.",
+  "supportNudgeLabel": "Vous aimez GungChat ? Soutenez-le"
 }

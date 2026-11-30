@@ -13,6 +13,7 @@ import '../../preferences/theme_service.dart';
 import '../../templates/quick_reply_service.dart';
 import 'burn_after_read_delay_preferences.dart';
 import 'feedback_launcher.dart';
+import 'support_prompt.dart';
 import '../chat/presence_status.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -50,7 +51,7 @@ class SettingsScreen extends ConsumerWidget {
               title: Text(l10n.supportTitle),
               subtitle: Text(l10n.supportSubtitle),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => _showSupportDialog(context, ref),
+              onTap: () => showSupportDialog(context, ref),
             ),
           ),
           const SizedBox(height: 12),
@@ -423,32 +424,6 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  Future<void> _showSupportDialog(BuildContext context, WidgetRef ref) async {
-    final l10n = context.l10n;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.favorite),
-        title: Text(l10n.supportTitle),
-        content: Text(l10n.supportDialogBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.supportNotNow),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.supportWithPayPal),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) {
-      return;
-    }
-    await ref.read(supportLauncherProvider).open(context);
   }
 
   String _shortcutLabel(ShortcutActivator activator) {

@@ -2184,6 +2184,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This file is no longer available on this device.'**
   String get attachmentFileMissing;
+
+  /// No description provided for @supportNudgeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Enjoying GungChat? Support it'**
+  String get supportNudgeLabel;
 }
 
 class _AppLocalizationsDelegate

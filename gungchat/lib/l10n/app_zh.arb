@@ -360,5 +360,6 @@
   "attachmentSaved": "已保存 {name}",
   "attachmentSaveFailed": "无法保存文件。",
   "attachmentOpenFailed": "无法打开文件。",
-  "attachmentFileMissing": "此文件在本设备上已不可用。"
+  "attachmentFileMissing": "此文件在本设备上已不可用。",
+  "supportNudgeLabel": "喜欢 GungChat？支持一下"
 }

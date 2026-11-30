@@ -385,5 +385,6 @@
   },
   "attachmentSaveFailed": "Could not save the file.",
   "attachmentOpenFailed": "Could not open the file.",
-  "attachmentFileMissing": "This file is no longer available on this device."
+  "attachmentFileMissing": "This file is no longer available on this device.",
+  "supportNudgeLabel": "Enjoying GungChat? Support it"
 }
