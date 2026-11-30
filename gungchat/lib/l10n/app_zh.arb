@@ -347,5 +347,18 @@
   "incomingConnectionDecline": "拒绝",
   "sendFeedbackTitle": "发送反馈",
   "sendFeedbackSubtitle": "将建议或问题报告发送至 {email}",
-  "sendFeedbackUnavailable": "未找到邮件应用。请将反馈发送至 {email}"
+  "sendFeedbackUnavailable": "未找到邮件应用。请将反馈发送至 {email}",
+  "supportTitle": "支持 GungChat",
+  "supportSubtitle": "喜欢 GungChat 吗？帮助我们保持免费与隐私。",
+  "supportDialogBody": "GungChat 由独立开发和维护，没有广告，也不追踪用户。每月 PayPal 订阅将用于支持开发。此项完全自愿，所有功能依然免费，您可随时在 PayPal 中取消。付款由 PayPal 在应用内安全处理。",
+  "supportNotNow": "暂不",
+  "supportWithPayPal": "通过 PayPal 订阅",
+  "supportOpenFailed": "无法打开 PayPal，请稍后再试。",
+  "supportOpenInBrowser": "在浏览器中打开",
+  "attachmentSave": "保存到设备",
+  "attachmentOpenWith": "用其他应用打开",
+  "attachmentSaved": "已保存 {name}",
+  "attachmentSaveFailed": "无法保存文件。",
+  "attachmentOpenFailed": "无法打开文件。",
+  "attachmentFileMissing": "此文件在本设备上已不可用。"
 }

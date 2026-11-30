@@ -365,5 +365,25 @@
         "type": "String"
       }
     }
-  }
+  },
+  "supportTitle": "Support GungChat",
+  "supportSubtitle": "Enjoying GungChat? Help keep it free and private.",
+  "supportDialogBody": "GungChat is built and maintained independently, with no ads and no tracking. A monthly PayPal subscription helps cover development. It is completely optional, every feature stays free, and you can cancel any time in PayPal. Payment is handled securely by PayPal inside the app.",
+  "supportNotNow": "Not now",
+  "supportWithPayPal": "Subscribe with PayPal",
+  "supportOpenFailed": "Could not open PayPal. Please try again later.",
+  "supportOpenInBrowser": "Open in browser",
+  "attachmentSave": "Save to device",
+  "attachmentOpenWith": "Open with another app",
+  "attachmentSaved": "Saved {name}",
+  "@attachmentSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "attachmentSaveFailed": "Could not save the file.",
+  "attachmentOpenFailed": "Could not open the file.",
+  "attachmentFileMissing": "This file is no longer available on this device."
 }

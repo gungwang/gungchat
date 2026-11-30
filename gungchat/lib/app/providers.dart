@@ -51,7 +51,9 @@ import '../features/settings/app_lock_preferences.dart';
 import '../features/settings/burn_after_read_delay_preferences.dart';
 import '../features/settings/custom_status_preferences.dart';
 import '../features/settings/display_name_preferences.dart';
+import '../features/chat/attachment_actions.dart';
 import '../features/settings/feedback_launcher.dart';
+import '../features/settings/support_launcher.dart';
 import '../features/settings/presence_preferences.dart';
 import '../features/settings/read_receipt_preferences.dart';
 import '../features/settings/link_preview_preferences.dart';
@@ -379,6 +381,14 @@ final deviceContactPickerProvider = Provider<DeviceContactPicker>((ref) {
 
 final feedbackLauncherProvider = Provider<FeedbackLauncher>((ref) {
   return const FeedbackLauncher();
+});
+
+final supportLauncherProvider = Provider<SupportLauncher>((ref) {
+  return const SupportLauncher();
+});
+
+final attachmentActionsProvider = Provider<AttachmentActions>((ref) {
+  return const AttachmentActions();
 });
 
 final adbEmulatorBridgeServiceProvider = Provider<AdbEmulatorBridgeService>((ref) {

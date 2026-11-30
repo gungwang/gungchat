@@ -1055,6 +1055,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String sendFeedbackUnavailable(String email) {
     return '未找到邮件应用。请将反馈发送至 $email';
   }
+
+  @override
+  String get supportTitle => '支持 GungChat';
+
+  @override
+  String get supportSubtitle => '喜欢 GungChat 吗？帮助我们保持免费与隐私。';
+
+  @override
+  String get supportDialogBody =>
+      'GungChat 由独立开发和维护，没有广告，也不追踪用户。每月 PayPal 订阅将用于支持开发。此项完全自愿，所有功能依然免费，您可随时在 PayPal 中取消。付款由 PayPal 在应用内安全处理。';
+
+  @override
+  String get supportNotNow => '暂不';
+
+  @override
+  String get supportWithPayPal => '通过 PayPal 订阅';
+
+  @override
+  String get supportOpenFailed => '无法打开 PayPal，请稍后再试。';
+
+  @override
+  String get supportOpenInBrowser => '在浏览器中打开';
+
+  @override
+  String get attachmentSave => '保存到设备';
+
+  @override
+  String get attachmentOpenWith => '用其他应用打开';
+
+  @override
+  String attachmentSaved(String name) {
+    return '已保存 $name';
+  }
+
+  @override
+  String get attachmentSaveFailed => '无法保存文件。';
+
+  @override
+  String get attachmentOpenFailed => '无法打开文件。';
+
+  @override
+  String get attachmentFileMissing => '此文件在本设备上已不可用。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -2109,4 +2151,46 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String sendFeedbackUnavailable(String email) {
     return '找不到郵件應用程式。請將意見回饋傳送至 $email';
   }
+
+  @override
+  String get supportTitle => '支持 GungChat';
+
+  @override
+  String get supportSubtitle => '喜歡 GungChat 嗎？協助我們維持免費與隱私。';
+
+  @override
+  String get supportDialogBody =>
+      'GungChat 由獨立開發與維護，沒有廣告，也不追蹤使用者。每月 PayPal 訂閱將用於支持開發。此為完全自願，所有功能依然免費，您可隨時在 PayPal 中取消。付款由 PayPal 在應用程式內安全處理。';
+
+  @override
+  String get supportNotNow => '暫不';
+
+  @override
+  String get supportWithPayPal => '透過 PayPal 訂閱';
+
+  @override
+  String get supportOpenFailed => '無法開啟 PayPal，請稍後再試。';
+
+  @override
+  String get supportOpenInBrowser => '在瀏覽器中開啟';
+
+  @override
+  String get attachmentSave => '儲存到裝置';
+
+  @override
+  String get attachmentOpenWith => '用其他應用程式開啟';
+
+  @override
+  String attachmentSaved(String name) {
+    return '已儲存 $name';
+  }
+
+  @override
+  String get attachmentSaveFailed => '無法儲存檔案。';
+
+  @override
+  String get attachmentOpenFailed => '無法開啟檔案。';
+
+  @override
+  String get attachmentFileMissing => '此檔案在本裝置上已不可用。';
 }

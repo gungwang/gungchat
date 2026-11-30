@@ -350,5 +350,18 @@
   "incomingConnectionDecline": "Rechazar",
   "sendFeedbackTitle": "Enviar comentarios",
   "sendFeedbackSubtitle": "Envía sugerencias o informes de errores a {email}",
-  "sendFeedbackUnavailable": "No se encontró ninguna app de correo. Envía tus comentarios a {email}"
+  "sendFeedbackUnavailable": "No se encontró ninguna app de correo. Envía tus comentarios a {email}",
+  "supportTitle": "Apoya GungChat",
+  "supportSubtitle": "¿Te gusta GungChat? Ayuda a mantenerlo gratuito y privado.",
+  "supportDialogBody": "GungChat se desarrolla y mantiene de forma independiente, sin anuncios ni rastreo. Una suscripción mensual de PayPal ayuda a cubrir el desarrollo. Es totalmente opcional, todas las funciones siguen siendo gratuitas y puedes cancelar cuando quieras en PayPal. PayPal gestiona el pago de forma segura dentro de la app.",
+  "supportNotNow": "Ahora no",
+  "supportWithPayPal": "Suscribirse con PayPal",
+  "supportOpenFailed": "No se pudo abrir PayPal. Inténtalo de nuevo más tarde.",
+  "supportOpenInBrowser": "Abrir en el navegador",
+  "attachmentSave": "Guardar en el dispositivo",
+  "attachmentOpenWith": "Abrir con otra app",
+  "attachmentSaved": "Guardado {name}",
+  "attachmentSaveFailed": "No se pudo guardar el archivo.",
+  "attachmentOpenFailed": "No se pudo abrir el archivo.",
+  "attachmentFileMissing": "Este archivo ya no está disponible en este dispositivo."
 }
