@@ -25,6 +25,7 @@ import '../contacts/contact_exchange_service.dart';
 import '../contacts/discovery_service.dart';
 import '../../templates/quick_reply_service.dart';
 import 'pending_peer_input.dart';
+import '../settings/support_prompt.dart';
 import 'peer_connect_intent.dart';
 import 'peer_invitation_builder.dart';
 import 'peer_invitation_parser.dart';
@@ -1706,7 +1707,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
               ),
               Expanded(
-                child: Padding(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: isCompact ? 6 : 16),
                   child: Card(
                     margin: EdgeInsets.zero,
@@ -1777,6 +1781,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       ),
                     ),
                   ),
+                      ),
+                    ),
+                    Positioned(
+                      right: isCompact ? 10 : 24,
+                      bottom: 8,
+                      child: SupportNudge(isChatActive: peerSession.isTransportReady),
+                    ),
+                  ],
                 ),
               ),
               Padding(

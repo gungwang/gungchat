@@ -1097,6 +1097,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get attachmentFileMissing => '此文件在本设备上已不可用。';
+
+  @override
+  String get supportNudgeLabel => '喜欢 GungChat？支持一下';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -2193,4 +2196,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get attachmentFileMissing => '此檔案在本裝置上已不可用。';
+
+  @override
+  String get supportNudgeLabel => '喜歡 GungChat？支持一下';
 }
