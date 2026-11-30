@@ -6,7 +6,8 @@
 [![Flutter](https://img.shields.io/badge/Flutter-3.24%2B-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Android%20%7C%20iOS-0A7E8C)](#major-features)
 
-
+## 最新发布版本 / The Latest Release：
+https://github.com/gungwang/gungchat/releases/tag/v2.1.1
 
 Privacy-first peer-to-peer messaging built with Flutter.
 
