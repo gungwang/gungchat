@@ -54,6 +54,7 @@ import '../features/settings/display_name_preferences.dart';
 import '../features/chat/attachment_actions.dart';
 import '../features/settings/feedback_launcher.dart';
 import '../features/settings/support_launcher.dart';
+import '../features/settings/supporter_preferences.dart';
 import '../features/settings/presence_preferences.dart';
 import '../features/settings/read_receipt_preferences.dart';
 import '../features/settings/link_preview_preferences.dart';
@@ -149,6 +150,10 @@ final customStatusTextProvider =
     statusService: ref.watch(customStatusServiceProvider),
   );
 });
+final isSupporterProvider = StateNotifierProvider<SupporterController, bool>((ref) {
+  return SupporterController();
+});
+
 final localDisplayNameProvider =
     StateNotifierProvider<DisplayNameController, String>((ref) {
   return DisplayNameController();

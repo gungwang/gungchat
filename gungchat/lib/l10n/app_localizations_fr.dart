@@ -1158,4 +1158,33 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get supportNudgeLabel => 'Vous aimez GungChat ? Soutenez-le';
+
+  @override
+  String get supportAlreadySubscribed => 'Je suis déjà abonné';
+
+  @override
+  String get supportConfirmTitle => 'Vous êtes-vous abonné ?';
+
+  @override
+  String get supportConfirmBody =>
+      'Avez-vous terminé votre abonnement PayPal ? Si oui, GungChat n\'affichera plus d\'invitations à le soutenir.';
+
+  @override
+  String get supportConfirmYes => 'Oui, je me suis abonné';
+
+  @override
+  String get supportConfirmNo => 'Pas encore';
+
+  @override
+  String get supportThanksTitle => 'Merci de soutenir GungChat';
+
+  @override
+  String get supportThanksSubtitle =>
+      'Votre soutien garde GungChat gratuit et privé.';
+
+  @override
+  String get supportManage => 'Gérer dans PayPal';
+
+  @override
+  String get supportShowAgain => 'Réafficher les options de soutien';
 }

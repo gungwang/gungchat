@@ -33,8 +33,17 @@ class SupportLauncher {
 
   /// Returns false when the browser could not be opened.
   Future<bool> openInBrowser() async {
+    return _launchExternal(buildUri());
+  }
+
+  /// Opens PayPal's page for reviewing or cancelling automatic payments.
+  Future<bool> openManageSubscription() async {
+    return _launchExternal(Uri.https('www.paypal.com', '/myaccount/autopay/'));
+  }
+
+  Future<bool> _launchExternal(Uri uri) async {
     try {
-      return await launchUrl(buildUri(), mode: LaunchMode.externalApplication);
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (_) {
       return false;
     }

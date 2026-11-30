@@ -361,5 +361,14 @@
   "attachmentSaveFailed": "无法保存文件。",
   "attachmentOpenFailed": "无法打开文件。",
   "attachmentFileMissing": "此文件在本设备上已不可用。",
-  "supportNudgeLabel": "喜欢 GungChat？支持一下"
+  "supportNudgeLabel": "喜欢 GungChat？支持一下",
+  "supportAlreadySubscribed": "我已订阅",
+  "supportConfirmTitle": "您已订阅了吗？",
+  "supportConfirmBody": "您是否已完成 PayPal 订阅？如果是，GungChat 将不再显示支持提示。",
+  "supportConfirmYes": "是，我已订阅",
+  "supportConfirmNo": "还没有",
+  "supportThanksTitle": "感谢您支持 GungChat",
+  "supportThanksSubtitle": "您的支持让 GungChat 保持免费与隐私。",
+  "supportManage": "在 PayPal 中管理",
+  "supportShowAgain": "重新显示支持选项"
 }

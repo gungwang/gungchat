@@ -364,5 +364,14 @@
   "attachmentSaveFailed": "No se pudo guardar el archivo.",
   "attachmentOpenFailed": "No se pudo abrir el archivo.",
   "attachmentFileMissing": "Este archivo ya no está disponible en este dispositivo.",
-  "supportNudgeLabel": "¿Te gusta GungChat? Apóyalo"
+  "supportNudgeLabel": "¿Te gusta GungChat? Apóyalo",
+  "supportAlreadySubscribed": "Ya me suscribí",
+  "supportConfirmTitle": "¿Te suscribiste?",
+  "supportConfirmBody": "¿Completaste tu suscripción de PayPal? Si es así, GungChat dejará de mostrar avisos de apoyo.",
+  "supportConfirmYes": "Sí, me suscribí",
+  "supportConfirmNo": "Todavía no",
+  "supportThanksTitle": "Gracias por apoyar GungChat",
+  "supportThanksSubtitle": "Tu apoyo mantiene GungChat gratuito y privado.",
+  "supportManage": "Gestionar en PayPal",
+  "supportShowAgain": "Volver a mostrar opciones de apoyo"
 }

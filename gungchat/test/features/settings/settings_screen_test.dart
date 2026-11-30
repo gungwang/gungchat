@@ -340,7 +340,69 @@ void main() {
     await tester.tap(find.text('Subscribe with PayPal'));
     await tester.pumpAndSettle();
     expect(launcher.openCount, 1);
+
+    // "Not yet" keeps the support card.
+    expect(find.text('Did you subscribe?'), findsOneWidget);
+    await tester.tap(find.text('Not yet'));
+    await tester.pumpAndSettle();
+    expect(find.text('Support GungChat'), findsOneWidget);
+    expect(find.text('Thank you for supporting GungChat'), findsNothing);
   });
+
+  testWidgets('confirming a subscription replaces the support card and persists', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_supportApp(_FakeSupportLauncher()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Support GungChat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Subscribe with PayPal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes, I subscribed'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Thank you for supporting GungChat'), findsOneWidget);
+    expect(find.text('Enjoying GungChat? Help keep it free and private.'), findsNothing);
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getBool('settings.isSupporter'), isTrue);
+  });
+
+  testWidgets('already subscribed skips PayPal, and supporters can bring prompts back', (
+    WidgetTester tester,
+  ) async {
+    final launcher = _FakeSupportLauncher();
+    await tester.pumpWidget(_supportApp(launcher));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Support GungChat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("I've already subscribed"));
+    await tester.pumpAndSettle();
+
+    expect(launcher.openCount, 0);
+    expect(find.text('Thank you for supporting GungChat'), findsOneWidget);
+
+    await tester.tap(find.text('Thank you for supporting GungChat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show support options again'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Support GungChat'), findsOneWidget);
+    expect(find.text('Thank you for supporting GungChat'), findsNothing);
+  });
+}
+
+Widget _supportApp(SupportLauncher launcher) {
+  return _buildApp(
+    child: const SettingsScreen(),
+    overrides: <Override>[
+      quickReplyServiceProvider.overrideWith(
+        (ref) => Future<QuickReplyService>.value(_FakeQuickReplyService()),
+      ),
+      supportLauncherProvider.overrideWithValue(launcher),
+    ],
+  );
 }
 
 class _FakeSupportLauncher extends SupportLauncher {

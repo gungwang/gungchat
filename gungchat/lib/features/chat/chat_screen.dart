@@ -1784,7 +1784,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                       ),
                     ),
-                    if (supportDonationsEnabled)
+                    if (supportDonationsEnabled && !ref.watch(isSupporterProvider))
                       Positioned(
                         right: isCompact ? 10 : 24,
                         bottom: 8,

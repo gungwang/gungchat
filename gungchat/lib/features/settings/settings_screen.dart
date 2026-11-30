@@ -32,6 +32,7 @@ class SettingsScreen extends ConsumerWidget {
     final appLockSettings = ref.watch(appLockSettingsProvider);
     final notificationPreferences = ref.watch(notificationPreferencesProvider);
     final shortcutService = ref.watch(keyboardShortcutServiceProvider);
+    final isSupporter = ref.watch(isSupporterProvider);
 
     return SafeArea(
       child: ListView(
@@ -43,19 +44,22 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           if (supportDonationsEnabled) ...[
-            Card(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              child: ListTile(
-                leading: Icon(
-                  Icons.favorite,
-                  color: Theme.of(context).colorScheme.primary,
+            if (isSupporter)
+              const SupportThanksCard()
+            else
+              Card(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                child: ListTile(
+                  leading: Icon(
+                    Icons.favorite,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  title: Text(l10n.supportTitle),
+                  subtitle: Text(l10n.supportSubtitle),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => showSupportDialog(context, ref),
                 ),
-                title: Text(l10n.supportTitle),
-                subtitle: Text(l10n.supportSubtitle),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => showSupportDialog(context, ref),
               ),
-            ),
             const SizedBox(height: 12),
           ],
           Card(

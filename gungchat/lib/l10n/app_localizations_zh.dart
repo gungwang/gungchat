@@ -1100,6 +1100,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get supportNudgeLabel => '喜欢 GungChat？支持一下';
+
+  @override
+  String get supportAlreadySubscribed => '我已订阅';
+
+  @override
+  String get supportConfirmTitle => '您已订阅了吗？';
+
+  @override
+  String get supportConfirmBody => '您是否已完成 PayPal 订阅？如果是，GungChat 将不再显示支持提示。';
+
+  @override
+  String get supportConfirmYes => '是，我已订阅';
+
+  @override
+  String get supportConfirmNo => '还没有';
+
+  @override
+  String get supportThanksTitle => '感谢您支持 GungChat';
+
+  @override
+  String get supportThanksSubtitle => '您的支持让 GungChat 保持免费与隐私。';
+
+  @override
+  String get supportManage => '在 PayPal 中管理';
+
+  @override
+  String get supportShowAgain => '重新显示支持选项';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -2199,4 +2226,31 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get supportNudgeLabel => '喜歡 GungChat？支持一下';
+
+  @override
+  String get supportAlreadySubscribed => '我已訂閱';
+
+  @override
+  String get supportConfirmTitle => '您已訂閱了嗎？';
+
+  @override
+  String get supportConfirmBody => '您是否已完成 PayPal 訂閱？如果是，GungChat 將不再顯示支持提示。';
+
+  @override
+  String get supportConfirmYes => '是，我已訂閱';
+
+  @override
+  String get supportConfirmNo => '還沒有';
+
+  @override
+  String get supportThanksTitle => '感謝您支持 GungChat';
+
+  @override
+  String get supportThanksSubtitle => '您的支持讓 GungChat 維持免費與隱私。';
+
+  @override
+  String get supportManage => '在 PayPal 中管理';
+
+  @override
+  String get supportShowAgain => '重新顯示支持選項';
 }

@@ -1144,4 +1144,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get supportNudgeLabel => 'Enjoying GungChat? Support it';
+
+  @override
+  String get supportAlreadySubscribed => 'I\'ve already subscribed';
+
+  @override
+  String get supportConfirmTitle => 'Did you subscribe?';
+
+  @override
+  String get supportConfirmBody =>
+      'Did you complete your PayPal subscription? If so, GungChat will stop showing support prompts.';
+
+  @override
+  String get supportConfirmYes => 'Yes, I subscribed';
+
+  @override
+  String get supportConfirmNo => 'Not yet';
+
+  @override
+  String get supportThanksTitle => 'Thank you for supporting GungChat';
+
+  @override
+  String get supportThanksSubtitle =>
+      'Your support keeps GungChat free and private.';
+
+  @override
+  String get supportManage => 'Manage in PayPal';
+
+  @override
+  String get supportShowAgain => 'Show support options again';
 }

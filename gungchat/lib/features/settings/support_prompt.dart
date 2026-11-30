@@ -10,10 +10,13 @@ import '../../l10n/l10n.dart';
 /// in a provider so leaving and re-entering the chat screen does not reset it.
 final supportNudgeSecondsProvider = StateProvider<int>((ref) => 0);
 
+enum _SupportChoice { notNow, alreadySubscribed, subscribe }
+
 /// Explains the optional support subscription and, on confirmation, opens it.
+/// Afterwards it asks whether the user subscribed so the prompts can stop.
 Future<void> showSupportDialog(BuildContext context, WidgetRef ref) async {
   final l10n = context.l10n;
-  final confirmed = await showDialog<bool>(
+  final choice = await showDialog<_SupportChoice>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       icon: const Icon(Icons.favorite),
@@ -21,20 +24,102 @@ Future<void> showSupportDialog(BuildContext context, WidgetRef ref) async {
       content: Text(l10n.supportDialogBody),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
+          onPressed: () => Navigator.of(dialogContext).pop(_SupportChoice.notNow),
           child: Text(l10n.supportNotNow),
         ),
+        TextButton(
+          onPressed: () =>
+              Navigator.of(dialogContext).pop(_SupportChoice.alreadySubscribed),
+          child: Text(l10n.supportAlreadySubscribed),
+        ),
         FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
+          onPressed: () => Navigator.of(dialogContext).pop(_SupportChoice.subscribe),
           child: Text(l10n.supportWithPayPal),
         ),
       ],
     ),
   );
-  if (confirmed != true || !context.mounted) {
+  if (!context.mounted) {
     return;
   }
-  await ref.read(supportLauncherProvider).open(context);
+  switch (choice) {
+    case _SupportChoice.alreadySubscribed:
+      await ref.read(isSupporterProvider.notifier).setSupporter(true);
+    case _SupportChoice.subscribe:
+      await ref.read(supportLauncherProvider).open(context);
+      if (context.mounted) {
+        await _confirmSubscribed(context, ref);
+      }
+    case _SupportChoice.notNow:
+    case null:
+      break;
+  }
+}
+
+Future<void> _confirmSubscribed(BuildContext context, WidgetRef ref) async {
+  final l10n = context.l10n;
+  final subscribed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(l10n.supportConfirmTitle),
+      content: Text(l10n.supportConfirmBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(l10n.supportConfirmNo),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(l10n.supportConfirmYes),
+        ),
+      ],
+    ),
+  );
+  if (subscribed == true) {
+    await ref.read(isSupporterProvider.notifier).setSupporter(true);
+  }
+}
+
+/// Replaces the support card once the user has subscribed. Tapping it offers
+/// PayPal's subscription management and a way to bring the prompts back.
+class SupportThanksCard extends ConsumerWidget {
+  const SupportThanksCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return Card(
+      child: ListTile(
+        leading: Icon(Icons.favorite, color: Theme.of(context).colorScheme.primary),
+        title: Text(l10n.supportThanksTitle),
+        subtitle: Text(l10n.supportThanksSubtitle),
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            icon: const Icon(Icons.favorite),
+            title: Text(l10n.supportThanksTitle),
+            content: Text(l10n.supportThanksSubtitle),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  ref.read(isSupporterProvider.notifier).setSupporter(false);
+                },
+                child: Text(l10n.supportShowAgain),
+              ),
+              FilledButton(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  ref.read(supportLauncherProvider).openManageSubscription();
+                },
+                child: Text(l10n.supportManage),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// A small pill that appears briefly after each [interval] of active chatting

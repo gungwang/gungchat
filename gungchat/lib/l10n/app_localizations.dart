@@ -2190,6 +2190,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enjoying GungChat? Support it'**
   String get supportNudgeLabel;
+
+  /// No description provided for @supportAlreadySubscribed.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve already subscribed'**
+  String get supportAlreadySubscribed;
+
+  /// No description provided for @supportConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you subscribe?'**
+  String get supportConfirmTitle;
+
+  /// No description provided for @supportConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you complete your PayPal subscription? If so, GungChat will stop showing support prompts.'**
+  String get supportConfirmBody;
+
+  /// No description provided for @supportConfirmYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I subscribed'**
+  String get supportConfirmYes;
+
+  /// No description provided for @supportConfirmNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get supportConfirmNo;
+
+  /// No description provided for @supportThanksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you for supporting GungChat'**
+  String get supportThanksTitle;
+
+  /// No description provided for @supportThanksSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your support keeps GungChat free and private.'**
+  String get supportThanksSubtitle;
+
+  /// No description provided for @supportManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage in PayPal'**
+  String get supportManage;
+
+  /// No description provided for @supportShowAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Show support options again'**
+  String get supportShowAgain;
 }
 
 class _AppLocalizationsDelegate

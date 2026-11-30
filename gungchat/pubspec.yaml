@@ -1,7 +1,7 @@
 name: gungchat
 description: Privacy-first peer-to-peer encrypted messaging application.
 publish_to: none
-version: 2.1.0+210
+version: 2.1.1+211
 environment:
   sdk: '>=3.4.0 <4.0.0'
   flutter: '>=3.24.0'
@@ -66,7 +66,7 @@ msix_config:
   publisher_display_name: GungChat
   identity_name: GungChat.GungChat
   publisher: CN=00000000-0000-0000-0000-000000000000
-  msix_version: 2.1.0.0
+  msix_version: 2.1.1.0
   logo_path: android\app\src\main\res\mipmap-xxxhdpi\ic_launcher.png
   languages: en-us, es-es, fr-fr, zh-cn, zh-tw
   capabilities: internetClient, privateNetworkClientServer, microphone, webcam, location

@@ -386,5 +386,14 @@
   "attachmentSaveFailed": "Could not save the file.",
   "attachmentOpenFailed": "Could not open the file.",
   "attachmentFileMissing": "This file is no longer available on this device.",
-  "supportNudgeLabel": "Enjoying GungChat? Support it"
+  "supportNudgeLabel": "Enjoying GungChat? Support it",
+  "supportAlreadySubscribed": "I've already subscribed",
+  "supportConfirmTitle": "Did you subscribe?",
+  "supportConfirmBody": "Did you complete your PayPal subscription? If so, GungChat will stop showing support prompts.",
+  "supportConfirmYes": "Yes, I subscribed",
+  "supportConfirmNo": "Not yet",
+  "supportThanksTitle": "Thank you for supporting GungChat",
+  "supportThanksSubtitle": "Your support keeps GungChat free and private.",
+  "supportManage": "Manage in PayPal",
+  "supportShowAgain": "Show support options again"
 }
