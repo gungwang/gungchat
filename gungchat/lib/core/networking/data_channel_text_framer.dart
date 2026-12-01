@@ -55,26 +55,32 @@ class DataChannelTextFramer {
     final index = chunk['index']! as int;
     final total = chunk['total']! as int;
     final payload = chunk['payload']! as String;
+    if (total <= 0 || index < 0 || index >= total) {
+      throw const FormatException('Malformed chunked data-channel frame.');
+    }
     final buffer = _pendingBuffers.putIfAbsent(
       messageId,
       () => _PendingFrameBuffer(
-        createdAt: _now(),
-        parts: List<String?>.filled(total, null),
+        lastProgress: _now(),
+        total: total,
       ),
     );
 
-    if (buffer.parts.length != total || index < 0 || index >= total) {
+    if (buffer.total != total) {
       _pendingBuffers.remove(messageId);
       throw const FormatException('Malformed chunked data-channel frame.');
     }
 
-    buffer.parts[index] = payload;
-    if (buffer.parts.any((part) => part == null)) {
+    buffer.parts.putIfAbsent(index, () {
+      buffer.lastProgress = _now();
+      return payload;
+    });
+    if (buffer.parts.length != total) {
       return null;
     }
 
     _pendingBuffers.remove(messageId);
-    return buffer.parts.join();
+    return Iterable.generate(total, (i) => buffer.parts[i]!).join();
   }
 
   void clear() {
@@ -85,7 +91,7 @@ class DataChannelTextFramer {
     final now = _now();
     final expiredIds = _pendingBuffers.entries
         .where(
-          (entry) => now.difference(entry.value.createdAt) > reassemblyTtl,
+          (entry) => now.difference(entry.value.lastProgress) > reassemblyTtl,
         )
         .map((entry) => entry.key)
         .toList(growable: false);
@@ -104,10 +110,11 @@ class DataChannelTextFramer {
 
 class _PendingFrameBuffer {
   _PendingFrameBuffer({
-    required this.createdAt,
-    required this.parts,
+    required this.lastProgress,
+    required this.total,
   });
 
-  final DateTime createdAt;
-  final List<String?> parts;
+  DateTime lastProgress;
+  final int total;
+  final parts = <int, String>{};
 }

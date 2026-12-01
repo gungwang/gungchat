@@ -89,11 +89,27 @@ class WebRtcManager {
   }
 
   Future<void> sendText(String message) async {
-    if (!isOpen) {
+    final channel = _dataChannel;
+    if (channel == null || !isOpen) {
       throw StateError('RTC data channel is not open.');
     }
     for (final frame in _textFramer.frame(message)) {
-      await _dataChannel!.send(RTCDataChannelMessage(frame));
+      var buffered = await channel.getBufferedAmount();
+      final stalled = Stopwatch()..start();
+      while (
+          buffered > 512 * 1024 && identical(channel, _dataChannel) && isOpen) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        final next = await channel.getBufferedAmount();
+        if (next < buffered) stalled.reset();
+        if (stalled.elapsed >= const Duration(minutes: 2)) {
+          throw TimeoutException('RTC send buffer stopped draining.');
+        }
+        buffered = next;
+      }
+      if (!identical(channel, _dataChannel) || !isOpen) {
+        throw StateError('RTC data channel closed during send.');
+      }
+      await channel.send(RTCDataChannelMessage(frame));
     }
   }
 

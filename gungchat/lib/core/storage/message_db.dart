@@ -207,8 +207,14 @@ class MessageDatabase {
       <String, Object?>{
         'delivery_state': deliveryState.name,
       },
-      where: 'id = ?',
-      whereArgs: [messageId],
+      // A read receipt can arrive while a file's final write is being acknowledged.
+      where: deliveryState == MessageDeliveryState.delivered
+          ? 'id = ? AND delivery_state != ?'
+          : 'id = ?',
+      whereArgs: [
+        messageId,
+        if (deliveryState == MessageDeliveryState.delivered) MessageDeliveryState.read.name,
+      ],
     );
   }
 

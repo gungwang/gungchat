@@ -20,6 +20,14 @@ This file is the short developer handoff for the current repository state.
 - `lib/core` - encryption, storage, networking, accessibility, error handling
 - `media` and `models` - gallery views, attachments, persisted app models
 
+## Large attachments
+
+Files go directly over the ordered WebRTC data channel; there is no HTTP upload endpoint or configured 100 MB file limit. Two peers that advertise `attachmentStreamV1` in the offer/answer read, encrypt and write files in 256 KiB blocks. The sender waits for the receiver's acknowledgement before reading the next block. The final acknowledgement follows the message database write. Interrupted transfers discard partial files; retry from the beginning after reconnecting.
+
+The two-minute frame timeout measures inactivity, not total transfer time. There are also two-minute waits for a stalled send buffer or an unacknowledged block. The four-second LAN signaling timeout is for connection setup only. Message expiry still applies: with the default burn-after-read setting, a message has an initial ten-minute lifetime. For a transfer expected to take longer, turn off burn-after-read only if keeping the message is acceptable.
+
+Update **both** peers and reconnect to enable streaming. Older peers still use the original whole-message attachment format and remain limited by available memory. All receivers need enough free disk space for the files.
+
 ## Verified Build And Test Paths
 
 Run these from `gungchat/`.

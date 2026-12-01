@@ -74,18 +74,9 @@ class AttachmentMessageService {
     required TransportAttachment attachment,
     required Uint8List bytes,
   }) async {
-    final directory = await getApplicationSupportDirectory();
-    final attachmentsDirectory = Directory(
-      path.join(directory.path, 'message_attachments'),
-    );
-    if (!await attachmentsDirectory.exists()) {
-      await attachmentsDirectory.create(recursive: true);
-    }
-
-    final extension = path.extension(attachment.displayName).trim();
-    final safeExtension = extension.isEmpty
-        ? _defaultExtensionFor(attachment.type)
-        : extension;
+    final attachmentsDirectory = await storageDirectory();
+    final safeExtension =
+        storageExtension(attachment.displayName, attachment.type);
     final filePath = path.join(
       attachmentsDirectory.path,
       '$messageId-${attachment.id}$safeExtension',
@@ -95,7 +86,15 @@ class AttachmentMessageService {
     return file.path;
   }
 
-  String _defaultExtensionFor(AttachmentType type) {
+  Future<Directory> storageDirectory() async {
+    final directory = await getApplicationSupportDirectory();
+    return Directory(path.join(directory.path, 'message_attachments'))
+        .create(recursive: true);
+  }
+
+  static String storageExtension(String displayName, AttachmentType type) {
+    final extension = path.extension(displayName).trim();
+    if (RegExp(r'^\.[a-zA-Z0-9]{1,12}$').hasMatch(extension)) return extension;
     switch (type) {
       case AttachmentType.image:
         return '.jpg';

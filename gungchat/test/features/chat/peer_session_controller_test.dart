@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
@@ -10,6 +11,7 @@ import 'package:gungchat/app/providers.dart';
 import 'package:gungchat/core/encryption/crypto_service.dart';
 import 'package:gungchat/core/encryption/key_manager.dart';
 import 'package:gungchat/core/networking/ice_manager.dart';
+import 'package:gungchat/core/networking/data_channel_text_framer.dart';
 import 'package:gungchat/core/networking/signaling_service.dart';
 import 'package:gungchat/core/networking/webrtc_manager.dart';
 import 'package:gungchat/features/chat/lan_signaling_service.dart';
@@ -18,6 +20,7 @@ import 'package:gungchat/features/chat/peer_session_controller.dart';
 import 'package:gungchat/features/chat/reaction_service.dart';
 import 'package:gungchat/features/chat/voice_message_service.dart';
 import 'package:gungchat/features/chat/attachment_message_service.dart';
+import 'package:gungchat/features/chat/attachment_transfer.dart';
 import 'package:gungchat/features/chat/message_service.dart';
 import 'package:gungchat/features/contacts/contact_exchange_service.dart';
 import 'package:gungchat/features/contacts/discovery_service.dart';
@@ -25,6 +28,7 @@ import 'package:gungchat/models/contact.dart';
 import 'package:gungchat/models/message.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' hide MessageType;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path/path.dart' as path;
 
 void main() {
   group('PeerTransportEnvelope', () {
@@ -226,6 +230,158 @@ void main() {
   });
 
   group('PeerSessionController', () {
+    group('file transfer', () {
+      late Directory dir;
+      late _FakeWebRtcManager a, b;
+      late _FakeMessageService receiverMessages, senderMessages;
+      late PeerSessionController sender, receiver;
+
+      Future<void> connect({bool legacy = false}) async {
+        dir = await Directory.systemTemp.createTemp('gungchat-transfer-');
+        addTearDown(() => dir.delete(recursive: true));
+        a = _FakeWebRtcManager();
+        b = _FakeWebRtcManager();
+        a.peer = b;
+        b.peer = a;
+        final crypto = CryptoService();
+        receiverMessages = _FakeMessageService(cryptoService: crypto);
+        senderMessages = _FakeMessageService(cryptoService: crypto);
+        final storage = _TestAttachmentStorage(dir);
+        Future<PeerSessionController> peer(
+            _FakeWebRtcManager rtc, _FakeMessageService db) async {
+          final identity = await _buildIdentity(crypto);
+          final controller = PeerSessionController(
+            loadIdentity: () async => identity,
+            loadMessageService: () async => db,
+            loadVoiceMessageService: () => _UnusedVoiceMessageService(),
+            loadAttachmentMessageService: () => storage,
+            refreshConversation: (_) {},
+            reactionService: const ReactionService(),
+            webRtcManager: rtc,
+            signalingService: const ManualSignalingService(),
+            cryptoService: crypto,
+            dispatchLocalSignal: (
+                {required encodedSignal, required targetAddress}) async {},
+            isBlockedFingerprint: (_) => false,
+            loadBurnAfterReadDelay: () => const Duration(seconds: 30),
+          );
+          addTearDown(rtc.dispose);
+          addTearDown(controller.dispose);
+          return controller;
+        }
+
+        sender = await peer(a, senderMessages);
+        receiver = await peer(b, receiverMessages);
+        await sender.startOffer();
+        await receiver
+            .applyRemoteSignal(sender.state.localSignals.single.encoded);
+        const signaling = ManualSignalingService();
+        final answer =
+            signaling.decode(receiver.state.localSignals.single.encoded);
+        if (legacy) answer.payload.remove(AttachmentTransfer.capability);
+        await sender.applyRemoteSignal(signaling.encode(answer));
+        b.emitState(WebRtcSessionState.open);
+        a.emitState(WebRtcSessionState.open);
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      test('delivers a video over 100 MiB intact in bounded packets', () async {
+        await connect();
+        final source = File(path.join(dir.path, 'video.mp4'));
+        final output = await source.open(mode: FileMode.write);
+        final block = Uint8List(1024 * 1024);
+        for (var i = 0; i < 101; i++) {
+          block.fillRange(0, block.length, i);
+          await output.writeFrom(block);
+        }
+        await output.writeFrom([1, 2, 3]);
+        await output.close();
+        final attachment = Attachment(
+          id: 'video',
+          type: AttachmentType.video,
+          displayName: 'video.mp4',
+          filePath: source.path,
+          sizeBytes: await source.length(),
+        );
+        final ok = await sender.sendAttachments(
+          messageType: MessageType.video,
+          attachments: [attachment],
+          burnAfterRead: false,
+        );
+        expect(ok, isTrue,
+            reason: sender.state.lastError ?? receiver.state.lastError);
+        final message = receiverMessages.messages.values
+            .singleWhere((m) => m.hasAttachments);
+        final saved = File(message.attachments.single.filePath!);
+        expect(await saved.length(), 101 * 1024 * 1024 + 3);
+        Future<Hash> checksum(File file) async {
+          final sink = Sha256().newHashSink();
+          await file.openRead().forEach(sink.add);
+          sink.close();
+          return sink.hash();
+        }
+
+        expect(await checksum(saved), await checksum(source));
+        expect(senderMessages.deliveryStates[message.id],
+            MessageDeliveryState.delivered);
+        expect(a.maxPacketLength, lessThan(512 * 1024));
+      }, timeout: const Timeout(Duration(minutes: 3)));
+
+      test('disconnect after a block fails the send and removes partial files',
+          () async {
+        await connect();
+        final source = File(path.join(dir.path, 'video.mp4'));
+        await source.writeAsBytes(Uint8List(1024 * 1024));
+        final attachment = Attachment(
+            id: 'v',
+            type: AttachmentType.video,
+            displayName: 'video.mp4',
+            filePath: source.path);
+        final partialWritten = Completer<void>();
+        b.interruptAfterAcks = 2;
+        b.onInterrupted = partialWritten.complete;
+        final pending = sender.sendAttachments(
+            messageType: MessageType.video,
+            attachments: [attachment],
+            burnAfterRead: false);
+        await partialWritten.future.timeout(const Duration(seconds: 10));
+        await Future.wait([sender.resetSession(), receiver.resetSession()]);
+        expect(await pending, isFalse);
+        expect(senderMessages.deliveryStates.values,
+            contains(MessageDeliveryState.failed));
+        expect(receiverMessages.messages.values.where((m) => m.hasAttachments),
+            isEmpty);
+        expect(await dir.list().map((entry) => entry.path).toList(),
+            [source.path]);
+      });
+
+      test('sends small files to a peer without the streaming capability',
+          () async {
+        await connect(legacy: true);
+        final source = File(path.join(dir.path, 'image.png'));
+        const bytes = [1, 73, 255];
+        await source.writeAsBytes(bytes);
+        final saved = receiverMessages.nextAttachment.future;
+        expect(
+            await sender.sendAttachments(
+              messageType: MessageType.image,
+              attachments: [
+                Attachment(
+                    id: 'img',
+                    type: AttachmentType.image,
+                    displayName: 'image.png',
+                    filePath: source.path)
+              ],
+              burnAfterRead: false,
+            ),
+            isTrue);
+        final message = await saved.timeout(const Duration(seconds: 5));
+        expect(await File(message.attachments.single.filePath!).readAsBytes(),
+            bytes);
+        expect(a.sentStreamPacket, isFalse);
+      });
+    });
+
     test('reconnects a saved peer at its new LAN address after disconnect', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       FlutterSecureStorage.setMockInitialValues({});
@@ -494,6 +650,13 @@ class _FakeWebRtcManager extends WebRtcManager {
   final StreamController<WebRtcSessionState> _states =
       StreamController<WebRtcSessionState>.broadcast();
   final List<String> sentTexts = <String>[];
+  _FakeWebRtcManager? peer;
+  final framer = DataChannelTextFramer();
+  void Function(String)? onText;
+  int maxPacketLength = 0;
+  bool sentStreamPacket = false;
+  int? interruptAfterAcks;
+  void Function()? onInterrupted;
 
   @override
   Stream<WebRtcSessionState> get states => _states.stream;
@@ -506,7 +669,15 @@ class _FakeWebRtcManager extends WebRtcManager {
     required bool initiator,
     required void Function(String message) onMessage,
     void Function(RTCIceCandidate candidate)? onIceCandidate,
-  }) async {}
+  }) async {
+    onText = onMessage;
+  }
+
+  @override
+  Future<RTCSessionDescription> createAnswer(
+      RTCSessionDescription remoteOffer) async {
+    return RTCSessionDescription('answer-sdp', 'answer');
+  }
 
   @override
   Future<RTCSessionDescription> createOffer() async {
@@ -521,7 +692,25 @@ class _FakeWebRtcManager extends WebRtcManager {
 
   @override
   Future<void> sendText(String message) async {
-    sentTexts.add(message);
+    final other = peer;
+    if (other == null) {
+      sentTexts.add(message);
+      return;
+    }
+    if (message.length > maxPacketLength) maxPacketLength = message.length;
+    if (message.startsWith(AttachmentTransfer.prefix)) sentStreamPacket = true;
+    if (interruptAfterAcks != null &&
+        message.startsWith(AttachmentTransfer.prefix)) {
+      interruptAfterAcks = interruptAfterAcks! - 1;
+      if (interruptAfterAcks == 0) {
+        onInterrupted!();
+        return;
+      }
+    }
+    for (final frame in framer.frame(message)) {
+      final packet = other.framer.consumeFrame(frame);
+      if (packet != null) other.onText!(packet);
+    }
   }
 
   @override
@@ -546,6 +735,7 @@ class _FakeMessageService implements MessageService {
   final Map<String, MessageDeliveryState> deliveryStates =
       <String, MessageDeliveryState>{};
   final List<String> deletedMessageIds = <String>[];
+  final nextAttachment = Completer<Message>();
 
   void seedMessage(Message message) {
     messages[message.id] = message;
@@ -602,6 +792,21 @@ class _FakeMessageService implements MessageService {
   }
 
   @override
+  Future<String?> decryptFromTransport({
+    required EncryptedPayload payload,
+    required SecretKey sharedSecret,
+  }) =>
+      _cryptoService.decryptString(payload: payload, secretKey: sharedSecret);
+
+  @override
+  Future<void> saveInboundMessage(Message message) async {
+    seedMessage(message);
+    if (message.hasAttachments && !nextAttachment.isCompleted) {
+      nextAttachment.complete(message);
+    }
+  }
+
+  @override
   Future<void> updateDeliveryState(
     String messageId,
     MessageDeliveryState deliveryState,
@@ -650,4 +855,11 @@ class _UnusedVoiceMessageService implements VoiceMessageService {
 class _UnusedAttachmentMessageService implements AttachmentMessageService {
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _TestAttachmentStorage extends AttachmentMessageService {
+  const _TestAttachmentStorage(this.directory);
+  final Directory directory;
+  @override
+  Future<Directory> storageDirectory() async => directory;
 }

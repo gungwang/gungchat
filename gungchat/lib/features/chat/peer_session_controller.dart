@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show FileSystemException;
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
@@ -15,6 +16,7 @@ import '../../models/contact.dart';
 import '../../models/message.dart';
 import 'attachment_message_payload.dart';
 import 'attachment_message_service.dart';
+import 'attachment_transfer.dart';
 import 'message_service.dart';
 import 'presence_status.dart';
 import 'reaction_service.dart';
@@ -290,6 +292,8 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
   PeerPresenceStatus? _lastSentPresenceStatus;
   String? _lastSentCustomStatusText;
   bool _automaticHelloSent = false;
+  bool _peerStreamsFiles = false;
+  AttachmentTransfer? _transfer;
 
   Future<void> startOffer({
     Contact? targetContact,
@@ -626,49 +630,64 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
     _refreshConversation(conversationId);
 
     try {
-      final transportAttachments = await attachmentService.loadTransportAttachments(
-        attachments,
-      );
-      final payloadText = AttachmentMessagePayload(
-        messageType: messageType,
-        attachments: transportAttachments,
-      ).encodeTransportString();
-      final encryptedPayload = await messageService.encryptForTransport(
-        body: payloadText,
-        sharedSecret: sharedSecret,
-      );
-      final transportEnvelope = PeerTransportEnvelope.message(
-        messageId: message.id,
-        senderFingerprint: identity.fingerprint,
-        payload: encryptedPayload,
-        createdAt: message.createdAt,
-        burnAfterRead: burnAfterRead,
-        expiresAt: message.expiresAt,
-        replyToMessageId: message.replyToMessageId,
-        replyToBody: message.replyToBody,
-      );
-
       await clearLocalTyping(notifyPeer: false);
-      await _webRtcManager.sendText(transportEnvelope.encodeTransportString());
-      await messageService.updateDeliveryState(
-        message.id,
-        MessageDeliveryState.sent,
-      );
-      _refreshConversation(conversationId);
-      state = state.copyWith(lastEvent: 'Secure attachments sent.');
+      if (!identical(sharedSecret, _sharedSecret) || !state.isTransportReady) {
+        throw StateError('The peer session changed before sending attachments.');
+      }
+      if (_peerStreamsFiles && attachments.any((a) => a.hasFilePath)) {
+        await _fileTransfer().send(message);
+        await messageService.updateDeliveryState(
+          message.id,
+          MessageDeliveryState.delivered,
+        );
+      } else {
+        final transportAttachments = await attachmentService.loadTransportAttachments(
+          attachments,
+        );
+        final payloadText = AttachmentMessagePayload(
+          messageType: messageType,
+          attachments: transportAttachments,
+        ).encodeTransportString();
+        final encryptedPayload = await messageService.encryptForTransport(
+          body: payloadText,
+          sharedSecret: sharedSecret,
+        );
+        final transportEnvelope = PeerTransportEnvelope.message(
+          messageId: message.id,
+          senderFingerprint: identity.fingerprint,
+          payload: encryptedPayload,
+          createdAt: message.createdAt,
+          burnAfterRead: burnAfterRead,
+          expiresAt: message.expiresAt,
+          replyToMessageId: message.replyToMessageId,
+          replyToBody: message.replyToBody,
+        );
+        await _webRtcManager.sendText(transportEnvelope.encodeTransportString());
+        await messageService.updateDeliveryState(
+          message.id,
+          MessageDeliveryState.sent,
+        );
+      }
+      if (mounted && identical(sharedSecret, _sharedSecret)) {
+        _refreshConversation(conversationId);
+        state = state.copyWith(lastEvent: 'Secure attachments sent.');
+      }
       return true;
     } catch (error) {
       await messageService.updateDeliveryState(
         message.id,
         MessageDeliveryState.failed,
       );
-      _refreshConversation(conversationId);
-      _setError('Attachment send failed: $error');
+      if (mounted && identical(sharedSecret, _sharedSecret)) {
+        _refreshConversation(conversationId);
+        _setError('Attachment send failed: $error');
+      }
       return false;
     }
   }
 
   Future<void> resetSession() async {
+    await _closeTransfer();
     await clearLocalTyping(notifyPeer: false);
     _remoteTypingTimer?.cancel();
     _lastSentPresenceStatus = null;
@@ -962,6 +981,7 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
 
   @override
   void dispose() {
+    unawaited(_closeTransfer());
     _localTypingTimer?.cancel();
     _remoteTypingTimer?.cancel();
     for (final timer in _burnAfterReadTimers.values) {
@@ -1132,6 +1152,8 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
   }
 
   Future<void> _configureTransport({required bool initiator}) async {
+    await _closeTransfer();
+    _peerStreamsFiles = false;
     _sharedSecret = null;
     _peerConnectionReady = false;
     _hasRemoteDescription = false;
@@ -1186,6 +1208,7 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
       localPublicKey: localIdentity.publicKey,
       remotePublicKey: remotePublicKey,
     );
+    _peerStreamsFiles = payload[AttachmentTransfer.capability] == true;
 
     state = state.copyWith(
       remoteFingerprint: remoteFingerprint,
@@ -1349,6 +1372,36 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
     }
   }
 
+  AttachmentTransfer _fileTransfer() {
+    return _transfer ??= AttachmentTransfer(
+      sessionId: state.sessionId!,
+      remoteFingerprint: state.remoteFingerprint!,
+      conversationId: state.conversationId!,
+      crypto: _cryptoService,
+      secret: _sharedSecret!,
+      sendText: _webRtcManager.sendText,
+      storageDirectory: _loadAttachmentMessageService().storageDirectory,
+      saveMessage: (message) async {
+        await (await _loadMessageService()).saveInboundMessage(message);
+        if (mounted) _refreshConversation(message.conversationId);
+      },
+      onError: (message) {
+        if (mounted) _setError(message);
+      },
+    );
+  }
+
+  Future<void> _closeTransfer() async {
+    final transfer = _transfer;
+    _transfer = null;
+    try {
+      await transfer?.close();
+    } on FileSystemException catch (error) {
+      debugPrint('Could not clean up an interrupted file transfer: $error');
+      if (mounted) _setError('Could not remove incomplete attachments: $error');
+    }
+  }
+
   Future<void> _handleInboundTransport(String rawMessage) async {
     final sharedSecret = _sharedSecret;
     if (sharedSecret == null) {
@@ -1357,6 +1410,15 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
     }
 
     try {
+      if (rawMessage.startsWith(AttachmentTransfer.prefix)) {
+        if (!_peerStreamsFiles ||
+            state.remoteFingerprint == null ||
+            _isBlockedFingerprint(state.remoteFingerprint!)) {
+          throw StateError('File streaming is not allowed for this peer.');
+        }
+        _fileTransfer().receive(rawMessage);
+        return;
+      }
       final envelope = PeerTransportEnvelope.decodeTransportString(rawMessage);
       if (_isBlockedFingerprint(envelope.senderFingerprint)) {
         state = state.copyWith(
@@ -1518,6 +1580,11 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
   }
 
   void _handleTransportState(WebRtcSessionState connectionState) {
+    if (connectionState == WebRtcSessionState.disconnected ||
+        connectionState == WebRtcSessionState.closed ||
+        connectionState == WebRtcSessionState.failed) {
+      unawaited(_closeTransfer());
+    }
     if (!state.isSessionActive &&
         connectionState == WebRtcSessionState.closed) {
       return;
@@ -1927,6 +1994,7 @@ class PeerSessionController extends StateNotifier<PeerSessionState> {
   ) {
     return <String, dynamic>{
       'description': description.toMap(),
+      AttachmentTransfer.capability: true,
       'identity': <String, dynamic>{
         'publicKey': base64Encode(identity.publicKey),
         'fingerprint': identity.fingerprint,
