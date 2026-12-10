@@ -12,14 +12,7 @@ import 'package:gungchat/l10n/app_localizations.dart';
 import 'package:gungchat/models/message.dart';
 
 class _FakeAttachmentActions extends AttachmentActions {
-  int saveCount = 0;
   int openCount = 0;
-
-  @override
-  Future<AttachmentSaveResult> save(Attachment attachment) async {
-    saveCount++;
-    return const AttachmentSaveResult(location: '/saved/brief.pdf');
-  }
 
   @override
   Future<bool> openExternally(Attachment attachment) async {
@@ -105,7 +98,7 @@ void main() {
     );
   });
 
-  testWidgets('tapping a received file opens the viewer and can save it', (
+  testWidgets('tapping a received file opens the viewer with only a share action', (
     WidgetTester tester,
   ) async {
     final actions = _FakeAttachmentActions();
@@ -124,14 +117,9 @@ void main() {
     await tester.tap(find.text('brief.pdf'));
     await _settleViewer(tester);
 
-    expect(find.byTooltip('Save to device'), findsOneWidget);
+    expect(find.byTooltip('Save to device'), findsNothing);
+    expect(find.text('Save to device'), findsNothing);
     expect(find.byTooltip('Open with another app'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('Save to device'));
-    await tester.pumpAndSettle();
-
-    expect(actions.saveCount, 1);
-    expect(find.text('Saved brief.pdf'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(OutlinedButton, 'Open with another app'));
     await tester.pumpAndSettle();
@@ -156,6 +144,6 @@ void main() {
     await _settleViewer(tester);
 
     expect(find.text('This file is no longer available on this device.'), findsOneWidget);
-    expect(find.byTooltip('Save to device'), findsNothing);
+    expect(find.byTooltip('Open with another app'), findsNothing);
   });
 }

@@ -13,7 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../models/message.dart';
 
 /// Full-screen viewer for a received image, video, audio clip, or file, with
-/// actions to save it to the device or open it in another app.
+/// an action to share it or open it in another app.
 class AttachmentViewerScreen extends ConsumerStatefulWidget {
   const AttachmentViewerScreen({super.key, required this.attachment});
 
@@ -28,23 +28,6 @@ class _AttachmentViewerScreenState
     extends ConsumerState<AttachmentViewerScreen> {
   late final Future<bool> _available =
       ref.read(attachmentActionsProvider).isAvailable(widget.attachment);
-
-  Future<void> _save() async {
-    final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final result =
-          await ref.read(attachmentActionsProvider).save(widget.attachment);
-      if (result.cancelled) {
-        return;
-      }
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.attachmentSaved(widget.attachment.previewLabel))),
-      );
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.attachmentSaveFailed)));
-    }
-  }
 
   Future<void> _openExternally() async {
     final l10n = context.l10n;
@@ -72,18 +55,12 @@ class _AttachmentViewerScreenState
             foregroundColor: Colors.white,
             title: Text(attachment.previewLabel, overflow: TextOverflow.ellipsis),
             actions: [
-              if (available == true) ...[
+              if (available == true)
                 IconButton(
                   icon: const Icon(Icons.open_in_new),
                   tooltip: l10n.attachmentOpenWith,
                   onPressed: _openExternally,
                 ),
-                IconButton(
-                  icon: const Icon(Icons.download),
-                  tooltip: l10n.attachmentSave,
-                  onPressed: _save,
-                ),
-              ],
             ],
           ),
           body: switch (available) {
@@ -114,7 +91,6 @@ class _AttachmentViewerScreenState
           errorBuilder: (_, __, ___) => _FileCard(
             attachment: attachment,
             onOpen: _openExternally,
-            onSave: _save,
           ),
         );
       case AttachmentType.audio:
@@ -123,33 +99,20 @@ class _AttachmentViewerScreenState
         if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
           return _VideoPlayerView(path: path);
         }
-        return _FileCard(
-          attachment: attachment,
-          onOpen: _openExternally,
-          onSave: _save,
-        );
+        return _FileCard(attachment: attachment, onOpen: _openExternally);
       case AttachmentType.document:
       case AttachmentType.location:
       case AttachmentType.contactCard:
-        return _FileCard(
-          attachment: attachment,
-          onOpen: _openExternally,
-          onSave: _save,
-        );
+        return _FileCard(attachment: attachment, onOpen: _openExternally);
     }
   }
 }
 
 class _FileCard extends StatelessWidget {
-  const _FileCard({
-    required this.attachment,
-    required this.onOpen,
-    required this.onSave,
-  });
+  const _FileCard({required this.attachment, required this.onOpen});
 
   final Attachment attachment;
   final VoidCallback onOpen;
-  final VoidCallback onSave;
 
   @override
   Widget build(BuildContext context) {
@@ -180,22 +143,10 @@ class _FileCard extends StatelessWidget {
               Text(details, style: const TextStyle(color: Colors.white60)),
             ],
             const SizedBox(height: 24),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              alignment: WrapAlignment.center,
-              children: [
-                FilledButton.icon(
-                  onPressed: onSave,
-                  icon: const Icon(Icons.download),
-                  label: Text(l10n.attachmentSave),
-                ),
-                OutlinedButton.icon(
-                  onPressed: onOpen,
-                  icon: const Icon(Icons.open_in_new),
-                  label: Text(l10n.attachmentOpenWith),
-                ),
-              ],
+            OutlinedButton.icon(
+              onPressed: onOpen,
+              icon: const Icon(Icons.open_in_new),
+              label: Text(l10n.attachmentOpenWith),
             ),
           ],
         ),
