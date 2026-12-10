@@ -5,6 +5,9 @@ class AppSecureStorage {
       : _client = client ??
             const FlutterSecureStorage(
               aOptions: AndroidOptions(encryptedSharedPreferences: true),
+              // The data-protection keychain needs a provisioned Apple team;
+              // the login keychain also works for ad-hoc signed macOS builds.
+              mOptions: MacOsOptions(useDataProtectionKeyChain: false),
             );
 
   final FlutterSecureStorage _client;

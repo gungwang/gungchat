@@ -1,0 +1,43 @@
+name: macOS release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [macos-build]
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: gungchat
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.9
+          channel: stable
+          cache: true
+
+      - run: flutter config --enable-macos-desktop
+      - run: flutter pub get
+      - run: flutter build macos --release
+
+      - name: Package (universal app, ad-hoc signed)
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          APP=build/macos/Build/Products/Release/GungChat.app
+          lipo -info "$APP/Contents/MacOS/GungChat"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          mkdir -p ../dist
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "../dist/GungChat-$VERSION-macos.zip"
+          mkdir dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname GungChat -srcfolder dmg -ov -format UDZO "../dist/GungChat-$VERSION-macos.dmg"
+          cd ../dist && shasum -a 256 * | tee SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GungChat-macos
+          path: dist/*
+          if-no-files-found: error
