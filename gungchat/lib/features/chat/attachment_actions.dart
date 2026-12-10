@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mime/mime.dart';
 import 'package:path/path.dart' as p;
@@ -9,16 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/message.dart';
 
-/// Result of a save request. [cancelled] is true when the user dismissed the
-/// save dialog.
-class AttachmentSaveResult {
-  const AttachmentSaveResult({this.location, this.cancelled = false});
-
-  final String? location;
-  final bool cancelled;
-}
-
-/// Saves received attachments out of app storage and opens them elsewhere.
+/// Shares received attachments or opens them in another app.
 class AttachmentActions {
   const AttachmentActions();
 
@@ -45,28 +35,6 @@ class AttachmentActions {
   /// Whether the stored file is still present on this device.
   Future<bool> isAvailable(Attachment attachment) async {
     return attachment.hasFilePath && await File(attachment.filePath!).exists();
-  }
-
-  Future<AttachmentSaveResult> save(Attachment attachment) async {
-    final bytes = await File(attachment.filePath!).readAsBytes();
-    final fileName = suggestedFileName(attachment);
-    final target = await FilePicker.platform.saveFile(
-      dialogTitle: fileName,
-      fileName: fileName,
-      bytes: bytes,
-    );
-    if (target == null) {
-      return const AttachmentSaveResult(cancelled: true);
-    }
-    if (_isDesktop) {
-      var path = target;
-      if (p.extension(path).isEmpty && p.extension(fileName).isNotEmpty) {
-        path = '$path${p.extension(fileName)}';
-      }
-      await File(path).writeAsBytes(bytes, flush: true);
-      return AttachmentSaveResult(location: path);
-    }
-    return AttachmentSaveResult(location: target);
   }
 
   /// Hands the file to another app. Returns false when that is not possible.
