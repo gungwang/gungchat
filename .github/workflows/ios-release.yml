@@ -1,0 +1,42 @@
+name: iOS release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-build]
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: gungchat
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.9
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      # No Apple signing credentials in CI: build unsigned; sign/re-sign when installing.
+      - run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          APP=build/ios/iphoneos/Runner.app
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' -c 'Print :CFBundleShortVersionString' -c 'Print :CFBundleVersion' -c 'Print :MinimumOSVersion' "$APP/Info.plist"
+          lipo -info "$APP/Runner"
+          mkdir -p ../dist Payload
+          cp -R "$APP" Payload/
+          zip -qry "../dist/GungChat-$VERSION-ios-unsigned.ipa" Payload
+          cd ../dist && shasum -a 256 * | tee SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GungChat-ios
+          path: dist/*
+          if-no-files-found: error
